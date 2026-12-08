@@ -204,7 +204,7 @@ class GameEngine {
                 const tileVal = gameState.grid[gy][gx];
                 const cost = GAME_CONFIG.towerCosts[gameState.selectedTowerType];
 
-                if ((tileVal === 0 || tileVal === 3 || tileVal === 4) && gameState.coins >= cost) {
+                if ((tileVal === 0 || tileVal === 2 || tileVal === 3 || tileVal === 4) && gameState.coins >= cost) {
                     soundFX.place();
                     gameState.coins -= cost;
                     gameState.grid[gy][gx] = 5;
@@ -412,7 +412,7 @@ class GameEngine {
 
         const tileVal = gameState.grid[gy][gx];
         const cost = towerCosts[gameState.selectedTowerType];
-        const canPlace = (tileVal === 0 || tileVal === 3 || tileVal === 4) && gameState.coins >= cost;
+        const canPlace = (tileVal === 0 || tileVal === 2 || tileVal === 3 || tileVal === 4) && gameState.coins >= cost;
         const range = towerRanges[gameState.selectedTowerType];
 
         const ctx = this.ctx;
