@@ -1,0 +1,679 @@
+body {
+    margin: 0;
+    background-color: #0a0a0a;
+    font-family: monospace;
+    color: #aaaaaa;
+    width: 100vw;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* --- Start Screen Styling --- */
+#startScreen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100vw;
+    min-height: 100dvh;
+    padding: 40px 20px 40px 20px;
+    box-sizing: border-box;
+    background-color: #0a0a0a;
+}
+
+.header-section {
+    text-align: center;
+    margin-bottom: 25px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.logo-container {
+    width: 100%;
+    max-width: 480px;
+    height: auto;
+    margin-bottom: 5px;
+    border-radius: 0;
+    overflow: hidden;
+    border: none;
+    background-color: transparent;
+}
+
+    .logo-container img {
+        width: 100%;
+        height: auto;
+        display: block;
+        filter: drop-shadow(0 10px 15px rgba(0, 0, 0, 0.5));
+    }
+
+.presents {
+    color: #888888;
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+}
+
+.game-title {
+    color: #00ff00;
+    font-size: 52px;
+    font-weight: bold;
+    margin: 0 0 10px 0;
+    letter-spacing: 4px;
+    text-shadow: 0 0 15px rgba(0, 255, 0, 0.4);
+}
+
+.game-subtitle {
+    color: #888888;
+    font-size: 14px;
+}
+
+/* Login Box Styles */
+#authSection {
+    background-color: #111;
+    border: 1px solid #333;
+    padding: 15px;
+    width: 100%;
+    max-width: 320px;
+    box-sizing: border-box;
+    margin-bottom: 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.auth-title {
+    color: #fff;
+    font-size: 13px;
+    text-align: center;
+    margin-bottom: 5px;
+}
+
+.auth-input {
+    background-color: #0a0a0a;
+    color: #00ff00;
+    border: 1px solid #444;
+    padding: 8px;
+    font-family: monospace;
+    font-size: 14px;
+    width: 100%;
+    box-sizing: border-box;
+    outline: none;
+}
+
+    .auth-input:focus {
+        border-color: #00ff00;
+    }
+
+.auth-btns {
+    display: flex;
+    gap: 8px;
+}
+
+.auth-btn {
+    flex: 1;
+    padding: 8px;
+    font-size: 12px;
+}
+
+#userStatusRow {
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    max-width: 320px;
+    background-color: #111;
+    border: 1px solid #333;
+    padding: 10px 15px;
+    box-sizing: border-box;
+    margin-bottom: 25px;
+    font-size: 13px;
+}
+
+#playBtn {
+    background-color: transparent;
+    color: #00ff00;
+    border: 2px solid #00ff00;
+    padding: 15px 50px;
+    font-size: 24px;
+    font-family: monospace;
+    cursor: pointer;
+    margin-bottom: 40px;
+    transition: all 0.2s ease;
+    box-shadow: 0 0 15px rgba(0, 255, 0, 0.1);
+}
+
+    #playBtn:hover {
+        background-color: #00ff00;
+        color: #000000;
+        box-shadow: 0 0 20px rgba(0, 255, 0, 0.4);
+    }
+
+/* Input Bereich nach dem Spiel */
+#newScoreSection {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 40px;
+    background-color: #111;
+    padding: 20px;
+    border: 1px solid #333;
+    width: 100%;
+    max-width: 360px;
+    box-sizing: border-box;
+}
+
+.score-result-text {
+    color: #ffffff;
+    font-size: 18px;
+    margin-bottom: 15px;
+    font-weight: bold;
+}
+
+#startNameInput {
+    background-color: #0a0a0a;
+    color: #00ff00;
+    border: 1px solid #444;
+    padding: 10px;
+    font-family: monospace;
+    font-size: 16px;
+    text-align: center;
+    width: 100%;
+    box-sizing: border-box;
+    outline: none;
+    margin-bottom: 15px;
+}
+
+    #startNameInput:focus {
+        border-color: #00ff00;
+    }
+
+.score-btns {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+}
+
+    .score-btns .btn {
+        flex: 1;
+        padding: 10px;
+        font-size: 14px;
+    }
+
+#saveScoreBtn {
+    background-color: #2E6930;
+    color: white;
+    border-color: #4CAF50;
+}
+
+#skipScoreBtn {
+    background-color: #333;
+    color: white;
+    border-color: #555;
+}
+
+.section-container {
+    width: 100%;
+    max-width: 400px;
+    margin-bottom: 40px;
+}
+
+.section-title {
+    color: #ffffff;
+    font-size: 16px;
+    text-transform: uppercase;
+    border-bottom: 1px solid #333;
+    padding-bottom: 8px;
+    margin-bottom: 15px;
+    letter-spacing: 1px;
+}
+
+/* Leaderboard */
+.leaderboard-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 15px;
+}
+
+    .leaderboard-row .rank-name {
+        color: #dddddd;
+    }
+
+    .leaderboard-row .score {
+        color: #aaaaaa;
+    }
+
+/* Threats / Gegner */
+.threat-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background-color: #111111;
+    border: 1px solid #222;
+    padding: 12px;
+    margin-bottom: 10px;
+}
+
+.threat-icon-canvas {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    background-color: #1a1a1a;
+    border: 1px solid #333;
+}
+
+.threat-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.threat-name {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.threat-desc {
+    color: #777777;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.threat-stats {
+    color: #555555;
+    font-size: 11px;
+    margin-top: 4px;
+    font-weight: bold;
+}
+
+/* Footer Links */
+.footer-links {
+    margin-top: auto;
+    padding-top: 20px;
+    text-align: center;
+    font-size: 12px;
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+    .footer-links a, .footer-links button {
+        color: #666666;
+        background: none;
+        border: none;
+        font-family: monospace;
+        font-size: 12px;
+        cursor: pointer;
+        text-decoration: none;
+        padding: 0;
+        transition: color 0.2s;
+    }
+
+        .footer-links a:hover, .footer-links button:hover {
+            color: #00ff00;
+            text-decoration: underline;
+        }
+
+/* --- Datenschutz Modal Overlay --- */
+#privacyModal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100dvh;
+    background-color: rgba(0, 0, 0, 0.85);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.modal-content {
+    background-color: #111;
+    border: 2px solid #333;
+    max-width: 480px;
+    width: 100%;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 25px rgba(0, 255, 0, 0.2);
+    box-sizing: border-box;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    border-bottom: 1px solid #333;
+    background-color: #151515;
+}
+
+.modal-title {
+    color: #00ff00;
+    font-size: 16px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    margin: 0;
+    text-transform: uppercase;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    color: #aaa;
+    font-size: 20px;
+    font-family: monospace;
+    cursor: pointer;
+}
+
+    .modal-close:hover {
+        color: #fff;
+    }
+
+.modal-body {
+    padding: 20px;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #cccccc;
+    text-align: left;
+}
+
+    .modal-body h3 {
+        color: #ffffff;
+        font-size: 14px;
+        margin-top: 15px;
+        margin-bottom: 5px;
+        text-transform: uppercase;
+    }
+
+        .modal-body h3:first-child {
+            margin-top: 0;
+        }
+
+    .modal-body p {
+        margin: 0 0 10px 0;
+    }
+
+/* --- Game Screen Styling --- */
+#gameWrapper {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100vw;
+    min-height: 100dvh;
+    background-color: #0a0a0a;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    gap: 0;
+    overflow-y: auto;
+    z-index: 10;
+}
+
+canvas {
+    width: 100%;
+    max-width: 480px;
+    max-height: calc(100dvh - 185px);
+    height: auto;
+    aspect-ratio: 480 / 800;
+    background-color: #111;
+    border: 2px solid #333;
+    border-bottom: none;
+    box-shadow: 0 0 25px rgba(0, 255, 0, 0.15);
+    display: block;
+    cursor: pointer;
+    touch-action: none;
+    flex-shrink: 1;
+}
+
+#footerBar {
+    width: 100%;
+    max-width: 480px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    background-color: #121212;
+    border: 2px solid #333;
+    padding: 5px;
+    gap: 4px;
+    z-index: 50;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.footer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+}
+
+.btn {
+    font-family: monospace;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+    border: 2px solid #444;
+    background-color: #222;
+    color: #00ff00;
+    transition: all 0.1s;
+}
+
+    .btn:hover:not(:disabled) {
+        background-color: #333;
+        border-color: #00ff00;
+    }
+
+    .btn:active:not(:disabled) {
+        transform: scale(0.96);
+    }
+
+#startWaveBtn {
+    padding: 8px;
+    font-size: 14px;
+    background-color: #2E6930;
+    color: #ffffff;
+    border-color: #4CAF50;
+    width: 100%;
+    text-transform: uppercase;
+}
+
+    #startWaveBtn:disabled {
+        background-color: #1b3d1c;
+        color: #666;
+        border-color: #224422;
+        cursor: not-allowed;
+    }
+
+.square-btn {
+    flex: 1;
+    aspect-ratio: 1 / 1;
+    max-height: 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    padding: 2px;
+    text-align: center;
+    line-height: 1.1;
+    word-break: break-all;
+}
+
+.tower-icon-canvas {
+    width: 18px;
+    height: 18px;
+    margin-bottom: 2px;
+    background-color: #1a1a1a;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.square-btn.selected {
+    background-color: #1e3d2f;
+    border-color: #00ff00;
+    color: #00ff00;
+    box-shadow: 0 0 8px rgba(0, 255, 0, 0.5);
+}
+
+.square-btn:disabled {
+    background-color: #1a1a1a;
+    color: #555;
+    border-color: #333;
+    cursor: not-allowed;
+}
+
+#selectBasicBtn {
+    color: #ffcc00;
+}
+
+#selectSlowBtn {
+    color: #90caf9;
+}
+
+#selectLaserBtn {
+    color: #00ffff;
+}
+
+#selectFireBtn {
+    color: #ff5722;
+}
+
+#speedBtn {
+    color: #ffffff;
+    font-size: 11px;
+}
+
+#soundBtn {
+    color: #aaaaaa;
+    font-size: 9px;
+}
+
+/* Upgrade Panel direkt über #footerBar ausgerichtet */
+#upgradePanel {
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #1a1a1a;
+    border: 1px solid #444;
+    border-bottom: none;
+    padding: 4px 8px;
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 11px;
+    gap: 6px;
+    min-height: 42px;
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    z-index: 60;
+}
+
+#upgradeInfo {
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-grow: 1;
+}
+
+.panel-btns {
+    display: flex;
+    gap: 4px;
+}
+
+#upgradeBtn {
+    background-color: #ff9800;
+    color: #000;
+    border: 1px solid #ffb74d;
+    padding: 4px 8px;
+    font-size: 10px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+    #upgradeBtn:disabled {
+        background-color: #442c00;
+        color: #777;
+        border-color: #553300;
+        cursor: not-allowed;
+    }
+
+#sellBtn {
+    background-color: #880000;
+    color: #fff;
+    border: 1px solid #ff0000;
+    padding: 4px 8px;
+    font-size: 10px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+    #sellBtn:hover {
+        background-color: #aa0000;
+    }
+
+/* --- Game Over Overlay --- */
+#gameOverOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100dvh;
+    background-color: rgba(0, 0, 0, 0.85);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+#gameOverTitle {
+    color: #ff0000;
+    font-size: 38px;
+    font-weight: bold;
+    margin: 0 0 10px 0;
+    text-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
+    text-align: center;
+    letter-spacing: 2px;
+}
+
+#gameOverStats {
+    color: #ffffff;
+    font-size: 20px;
+    margin-bottom: 30px;
+    font-weight: bold;
+}
+
+.overlay-btns {
+    display: flex;
+    gap: 20px;
+}
+
+    .overlay-btns .btn {
+        font-size: 16px;
+        padding: 12px 24px;
+    }
+
+#retryBtn {
+    background-color: #2E6930;
+    color: white;
+    border-color: #4CAF50;
+}
+
+#exitBtn {
+    background-color: #880000;
+    color: white;
+    border-color: #ff0000;
+}
