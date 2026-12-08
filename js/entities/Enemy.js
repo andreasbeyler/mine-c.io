@@ -15,6 +15,8 @@ export class Enemy {
         this.speedBoost = 0;
         this.isLasered = false;
         this.animTimer = Math.random() * 100;
+	this.moveAngle = Math.PI / 2; // Startet typischerweise nach unten
+        this.facing = 'down'; // 'left' | 'right' | 'up' | 'down'
 
         if (type === 'boss') {
             this.name = 'Wither Boss';
@@ -102,6 +104,15 @@ export class Enemy {
         const dy = ty - this.y;
         const dist = Math.hypot(dx, dy);
 
+        if (dist > 0.0001) {
+            this.moveAngle = Math.atan2(dy, dx);
+            if (Math.abs(dx) >= Math.abs(dy)) {
+                this.facing = dx >= 0 ? 'right' : 'left';
+            } else {
+                this.facing = dy >= 0 ? 'down' : 'up';
+            }
+        }
+
         if (dist <= netSpeed) {
             this.x = tx;
             this.y = ty;
@@ -115,192 +126,621 @@ export class Enemy {
         }
     }
 
+    drawGroundShadow(ctx) {
+        const rx = Math.max(8, this.size * 0.42);
+        const ry = Math.max(4, this.size * 0.16);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+        ctx.beginPath();
+        ctx.ellipse(0, this.size * 0.34, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    drawShielded(ctx, stride, now) {
+        const pulseAlpha = 0.55 + Math.sin(now * 0.005) * 0.3;
+
+        // Beine mit Schrittbewegung
+        ctx.fillStyle = '#182226';
+        ctx.beginPath();
+        ctx.roundRect(-6, 6 + stride * 1.5, 4, 5, 1.5);
+        ctx.roundRect(2, 6 - stride * 1.5, 4, 5, 1.5);
+        ctx.fill();
+
+        // Gepanzerter Rumpf
+        const bodyGrad = ctx.createLinearGradient(-9, -9, 9, 9);
+        bodyGrad.addColorStop(0, '#546e7a');
+        bodyGrad.addColorStop(1, '#263238');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.roundRect(-8.5, -8.5, 17, 17, 4);
+        ctx.fill();
+
+        // Visier mit leuchtendem Cyan-Streifen
+        ctx.fillStyle = '#0d1317';
+        ctx.beginPath();
+        ctx.roundRect(-5.5, -4, 11, 4.5, 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#00e5ff';
+        ctx.beginPath();
+        ctx.roundRect(-4, -2.6, 8, 1.8, 1);
+        ctx.fill();
+
+        // Energieklinge rechts
+        ctx.fillStyle = '#37474f';
+        ctx.beginPath();
+        ctx.roundRect(7, -2.5, 5, 4, 1.5);
+        ctx.fill();
+
+        const bladeGrad = ctx.createLinearGradient(11, -15, 11, -1);
+        bladeGrad.addColorStop(0, '#e0f7fa');
+        bladeGrad.addColorStop(1, `rgba(0, 229, 255, ${pulseAlpha})`);
+        ctx.fillStyle = bladeGrad;
+        ctx.beginPath();
+        ctx.moveTo(9, -15);
+        ctx.lineTo(13, -12);
+        ctx.lineTo(12, -2);
+        ctx.lineTo(9, -2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Energieschild links
+        const shieldGrad = ctx.createLinearGradient(-15, -7, -7, 6);
+        shieldGrad.addColorStop(0, '#455a64');
+        shieldGrad.addColorStop(1, '#263238');
+        ctx.fillStyle = shieldGrad;
+        ctx.beginPath();
+        ctx.roundRect(-15, -7, 8, 12, 3);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(0, 229, 255, ${Math.min(1, pulseAlpha + 0.2)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-11, -4);
+        ctx.lineTo(-11, 2);
+        ctx.moveTo(-13.5, -1);
+        ctx.lineTo(-8.5, -1);
+        ctx.stroke();
+    }
+
+    drawPig(ctx, stride) {
+        if (this.facing === 'left') {
+            ctx.save();
+            ctx.scale(-1, 1);
+            this.drawPigSide(ctx, stride);
+            ctx.restore();
+            return;
+        }
+
+        if (this.facing === 'right') {
+            this.drawPigSide(ctx, stride);
+            return;
+        }
+
+        if (this.facing === 'down') {
+            this.drawPigDown(ctx, stride);
+            return;
+        }
+
+        // this.facing === 'up'
+        this.drawPigUp(ctx, stride);
+    }
+
+    drawPigSide(ctx, stride) {
+        // Beine mit Schrittbewegung
+        ctx.fillStyle = '#c2185b';
+        ctx.beginPath();
+        ctx.roundRect(-9, 5 + stride * 1.8, 3.5, 5, 1.5);
+        ctx.roundRect(2, 5 - stride * 1.8, 3.5, 5, 1.5);
+        ctx.fill();
+
+        // Runder, weicher Körper
+        const bodyGrad = ctx.createLinearGradient(-10, -5, 6, 7);
+        bodyGrad.addColorStop(0, '#f8bbd0');
+        bodyGrad.addColorStop(0.6, '#f48fb1');
+        bodyGrad.addColorStop(1, '#ec407a');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.roundRect(-10.5, -5, 17, 11.5, 5.5);
+        ctx.fill();
+
+        // Kopf
+        ctx.fillStyle = '#f48fb1';
+        ctx.beginPath();
+        ctx.roundRect(3.5, -7.5, 9.5, 9.5, 4);
+        ctx.fill();
+
+        // Rüssel
+        ctx.fillStyle = '#e91e63';
+        ctx.beginPath();
+        ctx.roundRect(11.5, -4, 4, 4.5, 1.8);
+        ctx.fill();
+
+        ctx.fillStyle = '#880e4f';
+        ctx.beginPath();
+        ctx.arc(14, -2.5, 0.8, 0, Math.PI * 2);
+        ctx.arc(14, -0.8, 0.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Auge
+        ctx.fillStyle = '#111111';
+        ctx.beginPath();
+        ctx.arc(8.5, -4.5, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(8, -5, 0.6, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    drawPigDown(ctx, stride) {
+        // Vier Beinchen nach unten
+        ctx.fillStyle = '#c2185b';
+        ctx.beginPath();
+        ctx.roundRect(-8.5, 5 + stride * 1.5, 3.5, 5, 1.5);
+        ctx.roundRect(-3.5, 5 - stride * 1.5, 3.5, 5, 1.5);
+        ctx.roundRect(0.5, 5 + stride * 1.5, 3.5, 5, 1.5);
+        ctx.roundRect(5, 5 - stride * 1.5, 3.5, 5, 1.5);
+        ctx.fill();
+
+        // Körper
+        const bodyGrad = ctx.createLinearGradient(-9, -7, 9, 7);
+        bodyGrad.addColorStop(0, '#f8bbd0');
+        bodyGrad.addColorStop(1, '#ec407a');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.roundRect(-9.5, -6.5, 19, 13, 6);
+        ctx.fill();
+
+        // Kopf unten/vorn
+        ctx.fillStyle = '#f48fb1';
+        ctx.beginPath();
+        ctx.roundRect(-6.5, -2.5, 13, 9.5, 4.5);
+        ctx.fill();
+
+        // Augen nach vorn/unten
+        ctx.fillStyle = '#111111';
+        ctx.beginPath();
+        ctx.arc(-3.5, 0.2, 1.4, 0, Math.PI * 2);
+        ctx.arc(3.5, 0.2, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rüssel nach unten gerichtet
+        ctx.fillStyle = '#e91e63';
+        ctx.beginPath();
+        ctx.roundRect(-3, 2, 6, 4.2, 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#880e4f';
+        ctx.beginPath();
+        ctx.arc(-1.3, 4.2, 0.75, 0, Math.PI * 2);
+        ctx.arc(1.3, 4.2, 0.75, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    drawPigUp(ctx, stride) {
+        // Beinchen
+        ctx.fillStyle = '#c2185b';
+        ctx.beginPath();
+        ctx.roundRect(-8.5, 5 + stride * 1.5, 3.5, 5, 1.5);
+        ctx.roundRect(-3.5, 5 - stride * 1.5, 3.5, 5, 1.5);
+        ctx.roundRect(0.5, 5 + stride * 1.5, 3.5, 5, 1.5);
+        ctx.roundRect(5, 5 - stride * 1.5, 3.5, 5, 1.5);
+        ctx.fill();
+
+        // Körper vorn
+        const bodyGrad = ctx.createLinearGradient(-9, -2, 9, 8);
+        bodyGrad.addColorStop(0, '#f48fb1');
+        bodyGrad.addColorStop(1, '#ec407a');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.roundRect(-9.5, -2, 19, 10, 5);
+        ctx.fill();
+
+        // Kopf oben (von hinten/oben gesehen)
+        ctx.fillStyle = '#f8bbd0';
+        ctx.beginPath();
+        ctx.roundRect(-6.5, -8.5, 13, 8, 4);
+        ctx.fill();
+
+        // Kleine Ohren oben
+        ctx.fillStyle = '#e91e63';
+        ctx.beginPath();
+        ctx.roundRect(-6.5, -10, 3.5, 2.5, 1);
+        ctx.roundRect(3, -10, 3.5, 2.5, 1);
+        ctx.fill();
+    }
+
+    drawSkeleton(ctx, stride) {
+        // Beine
+        ctx.strokeStyle = '#bdbdbd';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-3, 7);
+        ctx.lineTo(-3.5, 14 + stride * 1.6);
+        ctx.moveTo(3, 7);
+        ctx.lineTo(3.5, 14 - stride * 1.6);
+        ctx.stroke();
+
+        // Rippen-Torso
+        ctx.fillStyle = '#e0e0e0';
+        ctx.beginPath();
+        ctx.roundRect(-4.5, -6, 9, 13.5, 3);
+        ctx.fill();
+
+        ctx.strokeStyle = '#424242';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-3.5, -3); ctx.lineTo(3.5, -3);
+        ctx.moveTo(-3.5, 0.5); ctx.lineTo(3.5, 0.5);
+        ctx.moveTo(-3.5, 4); ctx.lineTo(3.5, 4);
+        ctx.stroke();
+
+        // Arme
+        ctx.strokeStyle = '#eeeeee';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-5.5, -5);
+        ctx.lineTo(-8, 4 - stride);
+        ctx.moveTo(5.5, -5);
+        ctx.lineTo(8, 4 + stride);
+        ctx.stroke();
+
+        // Schädel
+        const headGrad = ctx.createRadialGradient(-2, -15, 1, 0, -13, 8);
+        headGrad.addColorStop(0, '#ffffff');
+        headGrad.addColorStop(1, '#bdbdbd');
+        ctx.fillStyle = headGrad;
+        ctx.beginPath();
+        ctx.roundRect(-7.5, -19, 15, 12.5, 5);
+        ctx.fill();
+
+        // Augenhöhlen & Nase
+        ctx.fillStyle = '#161616';
+        ctx.beginPath();
+        ctx.arc(-3.5, -13.5, 2, 0, Math.PI * 2);
+        ctx.arc(3.5, -13.5, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(0, -11.5);
+        ctx.lineTo(-1.5, -8.5);
+        ctx.lineTo(1.5, -8.5);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    drawCreeperBody(ctx, scale = 1, stride = 0) {
+        ctx.save();
+        ctx.scale(scale, scale);
+
+        // Füße
+        ctx.fillStyle = '#1b5e20';
+        ctx.beginPath();
+        ctx.roundRect(-9, 7 + stride * 1.2, 7, 5, 2);
+        ctx.roundRect(2, 7 - stride * 1.2, 7, 5, 2);
+        ctx.fill();
+
+        // Rumpf
+        const bodyGrad = ctx.createLinearGradient(-10, -8, 10, 8);
+        bodyGrad.addColorStop(0, '#4caf50');
+        bodyGrad.addColorStop(1, '#2e7d32');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.roundRect(-10, -8, 20, 15.5, 3.5);
+        ctx.fill();
+
+        // Kopf
+        const headGrad = ctx.createLinearGradient(-10, -20, 10, -8);
+        headGrad.addColorStop(0, '#66bb6a');
+        headGrad.addColorStop(1, '#388e3c');
+        ctx.fillStyle = headGrad;
+        ctx.beginPath();
+        ctx.roundRect(-10, -20, 20, 12, 3.5);
+        ctx.fill();
+
+        // Typisches Creeper-Gesicht
+        ctx.fillStyle = '#0d160e';
+        ctx.fillRect(-7, -16.5, 3.5, 3.5);
+        ctx.fillRect(3.5, -16.5, 3.5, 3.5);
+        ctx.beginPath();
+        ctx.moveTo(-2, -13);
+        ctx.lineTo(2, -13);
+        ctx.lineTo(2.5, -10.5);
+        ctx.lineTo(5, -10.5);
+        ctx.lineTo(5, -7.5);
+        ctx.lineTo(2.5, -7.5);
+        ctx.lineTo(2.5, -9.5);
+        ctx.lineTo(-2.5, -9.5);
+        ctx.lineTo(-2.5, -7.5);
+        ctx.lineTo(-5, -7.5);
+        ctx.lineTo(-5, -10.5);
+        ctx.lineTo(-2.5, -10.5);
+        ctx.lineTo(-2, -13);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    drawSpider(ctx, stride) {
+        // 6 bewegliche Beine
+        ctx.strokeStyle = '#1a1a1a';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        for (let i = -1; i <= 1; i++) {
+            const legOffset = i * 4;
+            const swing = stride * (i % 2 === 0 ? 2.2 : -2.2);
+            ctx.beginPath();
+            ctx.moveTo(-6, legOffset);
+            ctx.lineTo(-14, legOffset - 3 + swing);
+            ctx.lineTo(-17, legOffset + 3 + swing);
+
+            ctx.moveTo(6, legOffset);
+            ctx.lineTo(14, legOffset - 3 - swing);
+            ctx.lineTo(17, legOffset + 3 - swing);
+            ctx.stroke();
+        }
+
+        // Hinterleib
+        const abdomenGrad = ctx.createRadialGradient(-2, -2, 2, 0, 1, 12);
+        abdomenGrad.addColorStop(0, '#424242');
+        abdomenGrad.addColorStop(1, '#181818');
+        ctx.fillStyle = abdomenGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 10.5, 7.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Kopf & rote Spinnenaugen
+        ctx.fillStyle = '#111111';
+        ctx.beginPath();
+        ctx.ellipse(0, -6.5, 6.5, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ff1744';
+        ctx.beginPath();
+        ctx.arc(-3, -7, 1.6, 0, Math.PI * 2);
+        ctx.arc(3, -7, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    drawGolem(ctx, stride, isRaging) {
+        // Schwere Beine
+        ctx.fillStyle = isRaging ? '#8e0000' : '#616161';
+        ctx.beginPath();
+        ctx.roundRect(-10, 8 + stride * 1.1, 7, 6, 2);
+        ctx.roundRect(3, 8 - stride * 1.1, 7, 6, 2);
+        ctx.fill();
+
+        // Schwere Arme
+        ctx.fillStyle = isRaging ? '#b71c1c' : '#757575';
+        ctx.beginPath();
+        ctx.roundRect(-18, -10 - stride * 1.2, 6.5, 19, 3);
+        ctx.roundRect(11.5, -10 + stride * 1.2, 6.5, 19, 3);
+        ctx.fill();
+
+        // Massiger Rumpf
+        const torsoGrad = ctx.createLinearGradient(-13, -13, 13, 12);
+        if (isRaging) {
+            torsoGrad.addColorStop(0, '#ff5252');
+            torsoGrad.addColorStop(1, '#b71c1c');
+        } else {
+            torsoGrad.addColorStop(0, '#bdbdbd');
+            torsoGrad.addColorStop(1, '#757575');
+        }
+        ctx.fillStyle = torsoGrad;
+        ctx.beginPath();
+        ctx.roundRect(-13, -13, 26, 23, 5);
+        ctx.fill();
+
+        // Kopf & glühende Augen + Nase
+        ctx.fillStyle = isRaging ? '#d32f2f' : '#9e9e9e';
+        ctx.beginPath();
+        ctx.roundRect(-8, -17, 16, 8, 3);
+        ctx.fill();
+
+        ctx.fillStyle = isRaging ? '#ffee58' : '#212121';
+        ctx.fillRect(-5.5, -14, 3.5, 2.5);
+        ctx.fillRect(2, -14, 3.5, 2.5);
+
+        ctx.fillStyle = isRaging ? '#ffffff' : '#e53935';
+        ctx.beginPath();
+        ctx.roundRect(-2, -11.5, 4, 5, 1.5);
+        ctx.fill();
+    }
+
+    drawBoss(ctx, now) {
+        const headBob = Math.sin(now * 0.015) * 4;
+
+        // Rippen-/Schattenkörper
+        const bodyGrad = ctx.createLinearGradient(-17, -13, 17, 13);
+        bodyGrad.addColorStop(0, '#424242');
+        bodyGrad.addColorStop(1, '#121212');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.roundRect(-17, -12, 34, 24, 7);
+        ctx.fill();
+
+        // Dunkler Schweif/Wirbel unten
+        ctx.fillStyle = '#1c1c1c';
+        ctx.beginPath();
+        ctx.moveTo(-9, 11);
+        ctx.lineTo(0, 20 + Math.sin(now * 0.01) * 2);
+        ctx.lineTo(9, 11);
+        ctx.closePath();
+        ctx.fill();
+
+        // Drei Wither-Köpfe (links, mitte, rechts)
+        const heads = [
+            { x: -14, y: -20 + headBob * 0.85, r: 6.5 },
+            { x: 0, y: -24 + headBob, r: 8 },
+            { x: 14, y: -20 - headBob * 0.85, r: 6.5 }
+        ];
+
+        for (const h of heads) {
+            const hGrad = ctx.createRadialGradient(h.x - 2, h.y - 2, 1, h.x, h.y, h.r + 2);
+            hGrad.addColorStop(0, '#4a4a4a');
+            hGrad.addColorStop(1, '#171717');
+            ctx.fillStyle = hGrad;
+            ctx.beginPath();
+            ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Glühende Augen
+            ctx.fillStyle = '#ff1744';
+            ctx.beginPath();
+            ctx.arc(h.x - h.r * 0.35, h.y - 1, 1.7, 0, Math.PI * 2);
+            ctx.arc(h.x + h.r * 0.35, h.y - 1, 1.7, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    drawZombie(ctx, stride) {
+        // Beine
+        ctx.fillStyle = '#1e2b58';
+        ctx.beginPath();
+        ctx.roundRect(-5.5, 6 + stride * 1.5, 4.5, 6, 1.5);
+        ctx.roundRect(1, 6 - stride * 1.5, 4.5, 6, 1.5);
+        ctx.fill();
+
+        // Blaues Shirt
+        const shirtGrad = ctx.createLinearGradient(-6, -6, 6, 7);
+        shirtGrad.addColorStop(0, '#29b6f6');
+        shirtGrad.addColorStop(1, '#1565c0');
+        ctx.fillStyle = shirtGrad;
+        ctx.beginPath();
+        ctx.roundRect(-6.5, -6, 13, 12.5, 3);
+        ctx.fill();
+
+        // Vorgestreckte Zombie-Arme
+        ctx.fillStyle = '#43a047';
+        ctx.beginPath();
+        ctx.roundRect(-11, -5 - stride * 0.8, 5, 4, 1.5);
+        ctx.roundRect(6, -5 + stride * 0.8, 5, 4, 1.5);
+        ctx.fill();
+
+        // Kopf
+        const headGrad = ctx.createLinearGradient(-6, -18, 6, -6);
+        headGrad.addColorStop(0, '#66bb6a');
+        headGrad.addColorStop(1, '#2e7d32');
+        ctx.fillStyle = headGrad;
+        ctx.beginPath();
+        ctx.roundRect(-6.5, -18.5, 13, 12.5, 3.5);
+        ctx.fill();
+
+        // Augen & Mund
+        ctx.fillStyle = '#111111';
+        ctx.fillRect(-4.5, -14.5, 3, 2.5);
+        ctx.fillRect(1.5, -14.5, 3, 2.5);
+        ctx.fillStyle = '#1b5e20';
+        ctx.fillRect(-2.5, -10.5, 5, 2);
+    }
+
     draw(ctx) {
+        const now = Date.now();
+        const isGolemRaging = (this.type === 'golem' && this.hp <= this.maxHp * 0.5);
+        const stride = Math.sin(this.animTimer * 0.45);
+        const bounce = Math.sin(this.animTimer * 0.35) * 3;
+
         ctx.save();
         ctx.translate(this.x, this.y);
-        const bounce = Math.sin(this.animTimer * 0.35) * 3;
+
+        // Bodenschatten bleibt stabil auf dem Weg
+        this.drawGroundShadow(ctx);
+
+        // Körper wippt im Laufrhythmus
+        ctx.save();
         ctx.translate(0, bounce);
 
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
-        ctx.shadowBlur = 6;
-        ctx.shadowOffsetY = 4;
-
-        const isGolemRaging = (this.type === 'golem' && this.hp <= this.maxHp * 0.5);
-
         if (this.type === 'shielded') {
-            const time = Date.now() * 0.005;
-            const pulseAlpha = 0.5 + Math.sin(time) * 0.3;
-
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#111111';
-            ctx.fillRect(-5, 7, 3, 4);
-            ctx.fillRect(2, 7, 3, 4);
-
-            ctx.fillStyle = '#263238'; ctx.fillRect(-7, -7, 14, 14);
-            ctx.fillStyle = '#455a64'; ctx.fillRect(-5, -5, 10, 10);
-
-            ctx.fillStyle = '#000000'; ctx.fillRect(-4, -3, 8, 3);
-            ctx.fillStyle = '#00ffff'; ctx.fillRect(-3, -2, 6, 1);
-
-            ctx.fillStyle = '#263238'; ctx.fillRect(5, -2, 5, 4);
-            ctx.fillStyle = '#795548'; ctx.fillRect(9, -2, 2, 4);
-            ctx.shadowColor = '#00ffff'; ctx.shadowBlur = 8;
-            ctx.fillStyle = `rgba(0, 255, 255, ${pulseAlpha})`; ctx.fillRect(8, -14, 4, 12);
-            ctx.fillStyle = '#ffffff'; ctx.fillRect(9, -14, 2, 12);
-            ctx.shadowColor = 'transparent';
-
-            ctx.fillStyle = '#263238'; ctx.fillRect(-10, -2, 5, 4);
-            ctx.fillStyle = '#37474f';
-            ctx.fillRect(-14, -6, 8, 10);
-            ctx.fillRect(-12, 4, 4, 2);
-            ctx.fillRect(-11, 6, 2, 2);
-
-            ctx.shadowColor = '#00ffff'; ctx.shadowBlur = 5;
-            const crossAlpha = Math.min(1, pulseAlpha + 0.2);
-            ctx.fillStyle = `rgba(0, 255, 255, ${crossAlpha})`;
-            ctx.fillRect(-11, -4, 2, 6);
-            ctx.fillRect(-13, -2, 6, 2);
-            ctx.shadowColor = 'transparent';
+            this.drawShielded(ctx, stride, now);
         } else if (this.type === 'pig') {
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#D81B60';
-            ctx.fillRect(-6, 6, 3, 4);
-            ctx.fillRect(4, 6, 3, 4);
-            ctx.fillStyle = '#F48FB1';
-            ctx.fillRect(-10, -4, 16, 10);
-            ctx.fillStyle = '#F06292';
-            ctx.fillRect(-10, 6, 3, 5);
-            ctx.fillRect(1, 6, 3, 5);
-            ctx.fillStyle = '#F48FB1';
-            ctx.fillRect(4, -6, 8, 8);
-            ctx.fillStyle = '#E91E63';
-            ctx.fillRect(12, -3, 3, 4);
-            ctx.fillStyle = '#C2185B';
-            ctx.fillRect(13, -2, 2, 2);
-            ctx.fillStyle = '#111111';
-            ctx.fillRect(8, -4, 2, 2);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(7, -4, 1, 2);
+            this.drawPig(ctx, stride);
         } else if (this.type === 'skeleton') {
-            ctx.fillStyle = '#e0e0e0'; ctx.fillRect(-7, -18, 14, 12);
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#111111';
-            ctx.fillRect(-5, -15, 3, 3);
-            ctx.fillRect(2, -15, 3, 3);
-            ctx.fillRect(-2, -11, 4, 3);
-            ctx.fillStyle = '#dcdcdc'; ctx.fillRect(-4, -6, 8, 14);
-            ctx.fillStyle = '#222222';
-            ctx.fillRect(-4, -3, 8, 2);
-            ctx.fillRect(-4, 1, 8, 2);
-            ctx.fillRect(-4, 5, 8, 2);
-            ctx.fillStyle = '#dcdcdc';
-            ctx.fillRect(-9, -6, 4, 12);
-            ctx.fillRect(5, -6, 4, 12);
-            ctx.fillStyle = '#a9a9a9';
-            ctx.fillRect(-4, 8, 3, 8);
-            ctx.fillRect(1, 8, 3, 8);
+            this.drawSkeleton(ctx, stride);
         } else if (this.type === 'creeper') {
-            ctx.fillStyle = '#2e7d32'; ctx.fillRect(-10, -8, 20, 16);
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#388e3c'; ctx.fillRect(-10, -20, 20, 12);
-            ctx.fillStyle = '#000000'; ctx.fillRect(-7, -16, 3, 3); ctx.fillStyle = '#000000'; ctx.fillRect(4, -16, 3, 3);
-            ctx.fillStyle = '#000000'; ctx.fillRect(-2, -12, 4, 5); ctx.fillStyle = '#000000'; ctx.fillRect(-6, -7, 3, 4); ctx.fillStyle = '#000000'; ctx.fillRect(3, -7, 3, 4);
-            ctx.fillStyle = '#1b5e20'; ctx.fillRect(-8, 8, 16, 6);
+            this.drawCreeperBody(ctx, 1, stride);
         } else if (this.type === 'minicreeper') {
-            ctx.fillStyle = '#2e7d32'; ctx.fillRect(-6, -5, 12, 10);
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#388e3c'; ctx.fillRect(-6, -12, 12, 8);
-            ctx.fillStyle = '#000000'; ctx.fillRect(-4, -10, 2, 2); ctx.fillStyle = '#000000'; ctx.fillRect(2, -10, 2, 2);
-            ctx.fillStyle = '#000000'; ctx.fillRect(-1, -7, 2, 3);
+            this.drawCreeperBody(ctx, 0.62, stride);
         } else if (this.type === 'spider') {
-            ctx.fillStyle = '#212121'; ctx.fillRect(-10, -6, 20, 12);
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#111111'; ctx.fillRect(-6, -10, 12, 8);
-            ctx.fillStyle = '#ff0000'; ctx.fillRect(-4, -8, 2, 2); ctx.fillStyle = '#ff0000'; ctx.fillRect(2, -8, 2, 2);
-            ctx.fillStyle = '#1a1a1a'; ctx.fillRect(-12, -4, 24, 2); ctx.fillRect(-12, 2, 24, 2);
+            this.drawSpider(ctx, stride);
         } else if (this.type === 'golem') {
-            ctx.fillStyle = isGolemRaging ? '#d32f2f' : '#9e9e9e';
-            ctx.fillRect(-14, -14, 28, 28);
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = isGolemRaging ? '#ff5252' : '#757575';
-            ctx.fillRect(-10, -10, 20, 20);
-            ctx.fillStyle = isGolemRaging ? '#ffffff' : '#d32f2f'; ctx.fillRect(-2, -2, 4, 4);
-            ctx.fillStyle = isGolemRaging ? '#ffeb3b' : '#212121'; ctx.fillRect(-8, -8, 4, 4); ctx.fillRect(4, -8, 4, 4);
+            this.drawGolem(ctx, stride, isRaging);
         } else if (this.type === 'boss') {
-            ctx.fillStyle = '#111111'; ctx.fillRect(-16, -12, 32, 24);
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#555555'; ctx.fillRect(-14, -10, 28, 20);
-            const headBob = Math.sin(Date.now() * 0.015) * 4;
-            ctx.fillStyle = '#333333'; ctx.fillRect(-18, -24 + headBob, 10, 10); ctx.fillRect(-6, -28 + headBob, 12, 12); ctx.fillRect(8, -24 + headBob, 10, 10);
-            ctx.fillStyle = '#ffcc00'; ctx.fillRect(-16, -22 + headBob, 6, 4); ctx.fillRect(10, -22 + headBob, 6, 4);
-            ctx.fillStyle = '#ff1744'; ctx.fillRect(-15, -21 + headBob, 3, 3); ctx.fillStyle = '#ff1744'; ctx.fillRect(-3, -24 + headBob, 4, 4); ctx.fillStyle = '#ff1744'; ctx.fillRect(10, -21 + headBob, 3, 3);
+            this.drawBoss(ctx, now);
         } else {
-            ctx.fillStyle = '#388E3C'; ctx.fillRect(-6, -18, 12, 12);
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#111111';
-            ctx.fillRect(-5, -14, 3, 3);
-            ctx.fillRect(2, -14, 3, 3);
-            ctx.fillStyle = '#1B5E20';
-            ctx.fillRect(-2, -10, 4, 2);
-            ctx.fillStyle = '#1976D2';
-            ctx.fillRect(-10, -6, 4, 4);
-            ctx.fillRect(6, -6, 4, 4);
-            ctx.fillStyle = '#388E3C';
-            ctx.fillRect(-10, -2, 4, 6);
-            ctx.fillRect(6, -2, 4, 6);
-            ctx.fillStyle = '#1976D2'; ctx.fillRect(-6, -6, 12, 12);
-            ctx.fillStyle = '#283593'; ctx.fillRect(-6, 6, 12, 6);
-            ctx.fillStyle = '#424242';
-            ctx.fillRect(-6, 10, 4, 2);
-            ctx.fillRect(2, 10, 4, 2);
+            this.drawZombie(ctx, stride);
+        }
+
+        // Dezenter Eis-Schimmer bei Slow-Effekt
+        if (this.currentSlow > 0) {
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.24)';
+            ctx.beginPath();
+            ctx.arc(0, -2, this.size * 0.48, 0, Math.PI * 2);
+            ctx.fill();
         }
 
         ctx.restore();
+        ctx.restore();
 
+        // Wut-Aura & Buff-Radius des Iron Golem
         if (isGolemRaging) {
             ctx.save();
             const buffRadius = 100;
-            const auraPulse = buffRadius + Math.sin(Date.now() * 0.015) * 4;
+            const auraPulse = buffRadius + Math.sin(now * 0.015) * 4;
 
-            ctx.fillStyle = 'rgba(255, 0, 0, 0.1)';
+            ctx.fillStyle = 'rgba(255, 0, 0, 0.09)';
             ctx.beginPath();
             ctx.arc(this.x, this.y, auraPulse, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.strokeStyle = 'rgba(255, 0, 0, 0.6)';
+            ctx.strokeStyle = 'rgba(255, 60, 60, 0.65)';
             ctx.lineWidth = 2;
-            ctx.shadowColor = '#ff0000';
-            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, auraPulse, 0, Math.PI * 2);
             ctx.stroke();
 
             ctx.restore();
         }
 
+        // Laser-Trefferpunkt
         if (this.isLasered) {
             ctx.save();
-            const pulse = 5 + Math.sin(Date.now() * 0.03) * 2;
-            ctx.fillStyle = 'rgba(0, 255, 255, 0.65)';
-            ctx.shadowColor = '#00ffff';
-            ctx.shadowBlur = 10;
+            const pulse = 5 + Math.sin(now * 0.03) * 2;
+            const glow = ctx.createRadialGradient(this.x, this.y, 1, this.x, this.y, pulse + 5);
+            glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+            glow.addColorStop(0.5, 'rgba(0, 229, 255, 0.65)');
+            glow.addColorStop(1, 'rgba(0, 229, 255, 0)');
+            ctx.fillStyle = glow;
             ctx.beginPath();
-            ctx.arc(this.x, this.y, pulse, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = '#ffffff';
-            ctx.shadowBlur = 4;
-            ctx.beginPath();
-            ctx.arc(this.x, this.y, 2.5, 0, Math.PI * 2);
+            ctx.arc(this.x, this.y, pulse + 5, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.restore();
             this.isLasered = false;
         }
 
+        // Lebensbalken über dem Gegner
         const hpPercent = Math.max(0, this.hp / this.maxHp);
         const barWidth = this.type === 'boss' ? 48 : 24;
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-        ctx.fillRect(this.x - barWidth / 2, this.y - (this.size / 2 + 10), barWidth, 5);
-        ctx.fillStyle = this.type === 'boss' ? '#d500f9' : (this.type === 'shielded' ? '#00ffff' : '#00ff00');
-        ctx.fillRect(this.x - barWidth / 2, this.y - (this.size / 2 + 10), barWidth * hpPercent, 5);
+        const barHeight = this.type === 'boss' ? 6 : 4.5;
+        const barX = this.x - barWidth / 2;
+        const barY = this.y - (this.size / 2 + 12);
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, barWidth, barHeight, 2);
+        ctx.fill();
+
+        if (hpPercent > 0) {
+            ctx.fillStyle = this.type === 'boss'
+                ? '#e040fb'
+                : (this.type === 'shielded' ? '#00e5ff' : '#22c55e');
+            ctx.beginPath();
+            ctx.roundRect(barX, barY, barWidth * hpPercent, barHeight, 2);
+            ctx.fill();
+        }
+        ctx.restore();
     }
 }
