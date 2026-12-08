@@ -505,47 +505,101 @@ export class Enemy {
     }
 
     drawGolem(ctx, stride, isRaging) {
-        // Schwere Beine
-        ctx.fillStyle = isRaging ? '#8e0000' : '#616161';
+        // Schwere, kurze Beinsäulen
+        ctx.fillStyle = isRaging ? '#7f1d1d' : '#4b5563';
         ctx.beginPath();
-        ctx.roundRect(-10, 8 + stride * 1.1, 7, 6, 2);
-        ctx.roundRect(3, 8 - stride * 1.1, 7, 6, 2);
+        ctx.roundRect(-11, 7 + stride * 1.1, 7.5, 7, 2);
+        ctx.roundRect(3.5, 7 - stride * 1.1, 7.5, 7, 2);
         ctx.fill();
 
-        // Schwere Arme
-        ctx.fillStyle = isRaging ? '#b71c1c' : '#757575';
-        ctx.beginPath();
-        ctx.roundRect(-18, -10 - stride * 1.2, 6.5, 19, 3);
-        ctx.roundRect(11.5, -10 + stride * 1.2, 6.5, 19, 3);
-        ctx.fill();
-
-        // Massiger Rumpf
-        const torsoGrad = ctx.createLinearGradient(-13, -13, 13, 12);
+        // Massiger, breiter Golem-Rumpf (keine runde Pinguin-Form)
+        const torsoGrad = ctx.createLinearGradient(-16, -14, 16, 12);
         if (isRaging) {
-            torsoGrad.addColorStop(0, '#ff5252');
-            torsoGrad.addColorStop(1, '#b71c1c');
+            torsoGrad.addColorStop(0, '#ef4444');
+            torsoGrad.addColorStop(0.55, '#b91c1c');
+            torsoGrad.addColorStop(1, '#7f1d1d');
         } else {
-            torsoGrad.addColorStop(0, '#bdbdbd');
-            torsoGrad.addColorStop(1, '#757575');
+            torsoGrad.addColorStop(0, '#9ca3af');
+            torsoGrad.addColorStop(0.55, '#6b7280');
+            torsoGrad.addColorStop(1, '#374151');
         }
         ctx.fillStyle = torsoGrad;
         ctx.beginPath();
-        ctx.roundRect(-13, -13, 26, 23, 5);
+        ctx.roundRect(-15.5, -13, 31, 22, [8, 8, 4, 4]);
         ctx.fill();
 
-        // Kopf & glühende Augen + Nase
-        ctx.fillStyle = isRaging ? '#d32f2f' : '#9e9e9e';
+        // Steinplatten-Fugen & Brust-Struktur
+        ctx.strokeStyle = isRaging ? 'rgba(69, 10, 10, 0.55)' : 'rgba(31, 41, 55, 0.5)';
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.roundRect(-8, -17, 16, 8, 3);
+        ctx.moveTo(-12, -2);
+        ctx.lineTo(12, -2);
+        ctx.moveTo(0, -10);
+        ctx.lineTo(0, 8);
+        ctx.stroke();
+
+        // Kleiner Moos-/Eisensplitter-Akzent auf der Schulter (außerhalb Rage)
+        if (!isRaging) {
+            ctx.fillStyle = 'rgba(75, 130, 62, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(-10, -9, 4.5, 2.2, -0.25, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Lange, schwere Golem-Arme mit Fäusten an den Seiten
+        const armColor = isRaging ? '#dc2626' : '#525c68';
+        const fistColor = isRaging ? '#f87171' : '#7b8794';
+
+        // Linker Arm
+        ctx.fillStyle = armColor;
+        ctx.beginPath();
+        ctx.roundRect(-21, -11 - stride * 1.3, 6.5, 20, [4, 2, 2, 4]);
+        ctx.fill();
+        ctx.fillStyle = fistColor;
+        ctx.beginPath();
+        ctx.roundRect(-21.5, 6 - stride * 1.3, 7.5, 6, 2.5);
         ctx.fill();
 
-        ctx.fillStyle = isRaging ? '#ffee58' : '#212121';
-        ctx.fillRect(-5.5, -14, 3.5, 2.5);
-        ctx.fillRect(2, -14, 3.5, 2.5);
-
-        ctx.fillStyle = isRaging ? '#ffffff' : '#e53935';
+        // Rechter Arm
+        ctx.fillStyle = armColor;
         ctx.beginPath();
-        ctx.roundRect(-2, -11.5, 4, 5, 1.5);
+        ctx.roundRect(14.5, -11 + stride * 1.3, 6.5, 20, [2, 4, 4, 2]);
+        ctx.fill();
+        ctx.fillStyle = fistColor;
+        ctx.beginPath();
+        ctx.roundRect(14, 6 + stride * 1.3, 7.5, 6, 2.5);
+        ctx.fill();
+
+        // Kompakter, grimmiger Golem-Kopf zwischen den Schultern
+        ctx.fillStyle = isRaging ? '#dc2626' : '#808a96';
+        ctx.beginPath();
+        ctx.roundRect(-8.5, -16.5, 17, 9, [4, 4, 2, 2]);
+        ctx.fill();
+
+        // Dunkle Augenschlitze + grimmige Brauen (kein Pinguin-Schnabel)
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(-6.2, -13.2, 4.5, 2.6);
+        ctx.fillRect(1.7, -13.2, 4.5, 2.6);
+
+        // Glühende Pupillen
+        ctx.fillStyle = isRaging ? '#fde047' : '#ef4444';
+        ctx.fillRect(-5, -12.6, 2.2, 1.5);
+        ctx.fillRect(2.8, -12.6, 2.2, 1.5);
+
+        // Grimmige Brauenlinie über den Augen
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-6.8, -14.8);
+        ctx.lineTo(-1.5, -13.4);
+        ctx.moveTo(6.8, -14.8);
+        ctx.lineTo(1.5, -13.4);
+        ctx.stroke();
+
+        // Vertikale Stein-Nase in der Mitte
+        ctx.fillStyle = isRaging ? '#fca5a5' : '#4b5563';
+        ctx.beginPath();
+        ctx.roundRect(-2, -12.5, 4, 5.5, 1.5);
         ctx.fill();
     }
 
