@@ -212,106 +212,183 @@ export class Tower {
         }
     }
 
-    drawGroundRing(ctx, cx, cy, rx = 15, ry = 5.5) {
+    drawGroundRing(ctx, cx, cy, rx = 15, ry = 5.5, tierGlowColor = null) {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
         ctx.beginPath();
         ctx.ellipse(cx, cy + 12, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
+
+        if (tierGlowColor) {
+            ctx.save();
+            ctx.strokeStyle = tierGlowColor;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + 12, rx + 1.5, ry + 0.8, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
     }
 
-    drawCannonTurret(ctx, cx, cy, recoilOffset) {
-        this.drawGroundRing(ctx, cx, cy + 1, 16, 6);
+    drawCannonTurret(ctx, cx, cy, recoilOffset, now = Date.now()) {
+        const isLvl2 = this.level >= 2;
+        const isLvl3 = this.level >= 3;
+        const metalTrim = isLvl3 ? '#f0be3c' : (isLvl2 ? '#d6dee6' : '#607d8b');
+        const metalHighlight = isLvl3 ? '#ffe082' : (isLvl2 ? '#f5f8fa' : '#78909c');
 
-        const baseGrad = ctx.createLinearGradient(cx - 14, cy + 2, cx + 14, cy + 12);
-        baseGrad.addColorStop(0, '#9e9e9e');
-        baseGrad.addColorStop(0.5, '#616161');
-        baseGrad.addColorStop(1, '#37474f');
-        ctx.fillStyle = baseGrad;
-        ctx.beginPath();
-        ctx.roundRect(cx - 14.5, cy + 2, 29, 10.5, [2, 2, 5, 5]);
-        ctx.fill();
+        this.drawGroundRing(ctx, cx, cy + 1, 15.5, 5.8);
 
-        ctx.strokeStyle = 'rgba(30, 35, 40, 0.65)';
-        ctx.lineWidth = 1.2;
+        // 1. Konischer Burgturm-Sockel aus behauenem Stein
+        const towerGrad = ctx.createLinearGradient(cx - 13, cy - 6, cx + 13, cy + 12);
+        towerGrad.addColorStop(0, isLvl3 ? '#7a756c' : (isLvl2 ? '#808a94' : '#656d75'));
+        towerGrad.addColorStop(0.55, isLvl3 ? '#4a4640' : '#454c54');
+        towerGrad.addColorStop(1, '#23272c');
+        ctx.fillStyle = towerGrad;
         ctx.beginPath();
-        ctx.moveTo(cx - 8, cy + 2.5); ctx.lineTo(cx - 8, cy + 12);
-        ctx.moveTo(cx, cy + 2.5); ctx.lineTo(cx, cy + 12);
-        ctx.moveTo(cx + 8, cy + 2.5); ctx.lineTo(cx + 8, cy + 12);
-        ctx.stroke();
-
-        ctx.fillStyle = '#263238';
-        ctx.beginPath();
-        ctx.roundRect(cx - 15, cy - 0.5, 30, 3.5, 1.5);
-        ctx.fill();
-
-        const domeGrad = ctx.createRadialGradient(cx - 4, cy - 9, 2, cx, cy - 2, 15);
-        domeGrad.addColorStop(0, '#cfd8dc');
-        domeGrad.addColorStop(0.55, '#78909c');
-        domeGrad.addColorStop(1, '#455a64');
-        ctx.fillStyle = domeGrad;
-        ctx.beginPath();
-        ctx.arc(cx, cy - 0.5, 13.5, Math.PI, 0, false);
+        ctx.moveTo(cx - 13.5, cy + 11.5);
+        ctx.lineTo(cx - 10.5, cy - 4);
+        ctx.lineTo(cx + 10.5, cy - 4);
+        ctx.lineTo(cx + 13.5, cy + 11.5);
         ctx.closePath();
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(38, 50, 56, 0.55)';
-        ctx.lineWidth = 1.1;
+        // Feine Stein-Mauerwerksfugen
+        ctx.strokeStyle = 'rgba(20, 23, 28, 0.52)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.arc(cx, cy - 0.5, 13.3, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.moveTo(cx - 11.8, cy + 3.5);
+        ctx.lineTo(cx + 11.8, cy + 3.5);
+        ctx.moveTo(cx - 4, cy - 4);
+        ctx.lineTo(cx - 4, cy + 3.5);
+        ctx.moveTo(cx + 4, cy + 3.5);
+        ctx.lineTo(cx + 4, cy + 11.5);
         ctx.stroke();
 
-        ctx.fillStyle = '#c62828';
-        ctx.beginPath();
-        ctx.roundRect(cx - 5, cy - 8.5, 4, 4.5, 1);
-        ctx.fill();
-        ctx.fillStyle = '#ef5350';
-        ctx.fillRect(cx - 4.3, cy - 7.8, 1.6, 1.6);
+        // Metallband um den Turmschaft (Stufe 2 Silber, Stufe 3 Gold)
+        if (isLvl2) {
+            ctx.fillStyle = metalTrim;
+            ctx.fillRect(cx - 11.6, cy + 2.5, 23.2, 2.0);
+            ctx.fillStyle = metalHighlight;
+            ctx.fillRect(cx - 11.4, cy + 2.5, 22.8, 0.7);
+        }
 
+        // Kleiner Stapel Kanonenkugeln weiter links außen, damit das Rohr frei schwenkt
+        ctx.fillStyle = '#191c21';
+        ctx.beginPath();
+        ctx.arc(cx - 14.5, cy + 10.5, 2.0, 0, Math.PI * 2);
+        ctx.arc(cx - 11.3, cy + 10.8, 2.0, 0, Math.PI * 2);
+        ctx.arc(cx - 12.9, cy + 8.0, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = isLvl3 ? 'rgba(255, 224, 130, 0.35)' : 'rgba(255, 255, 255, 0.24)';
+        ctx.beginPath();
+        ctx.arc(cx - 13.4, cy + 7.5, 0.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. Obere Wehrmauer-Plattform mit Zinnen
+        ctx.fillStyle = isLvl3 ? '#665e52' : (isLvl2 ? '#636d78' : '#505760');
+        ctx.beginPath();
+        ctx.roundRect(cx - 13, cy - 7.5, 26, 4.5, 1.5);
+        ctx.fill();
+
+        // Zinnen-Kranz vorne (mit Silber-/Gold-Akzent auf Lvl 2/3)
+        ctx.fillStyle = isLvl3 ? '#d89e28' : (isLvl2 ? '#a2b0be' : '#656d75');
+        ctx.fillRect(cx - 12.5, cy - 9.5, 4.2, 2.5);
+        ctx.fillRect(cx - 2.1, cy - 9.5, 4.2, 2.5);
+        ctx.fillRect(cx + 8.3, cy - 9.5, 4.2, 2.5);
+
+        // Feine Lichtkante oben auf den Zinnen ab Lvl 2
+        if (isLvl2) {
+            ctx.fillStyle = metalHighlight;
+            ctx.fillRect(cx - 12.5, cy - 9.5, 4.2, 0.8);
+            ctx.fillRect(cx - 2.1, cy - 9.5, 4.2, 0.8);
+            ctx.fillRect(cx + 8.3, cy - 9.5, 4.2, 0.8);
+        }
+
+        // Dunkles Plattform-Innere
+        ctx.fillStyle = '#202429';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 6.5, 9.5, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3. Drehbares, klassisches Kanonenrohr
         ctx.save();
-        ctx.translate(cx, cy - 6.5);
+        ctx.translate(cx, cy - 7);
         ctx.rotate(this.rotationAngle);
 
-        ctx.fillStyle = '#263238';
+        // Runder Drehzapfen in der Mitte
+        ctx.fillStyle = isLvl3 ? '#463d2d' : '#2d3238';
         ctx.beginPath();
-        ctx.roundRect(-2, -3, 6, 6, 2);
+        ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = '#1c2428';
+        // Leicht bauchiges, klassisches Fantasy-Kanonenrohr
+        const barrelGrad = ctx.createLinearGradient(0, -3.5, 14, 3.5);
+        barrelGrad.addColorStop(0, '#4c535c');
+        barrelGrad.addColorStop(0.5, '#2b3036');
+        barrelGrad.addColorStop(1, '#16191c');
+        ctx.fillStyle = barrelGrad;
         ctx.beginPath();
-        ctx.roundRect(2 + recoilOffset, -2, 15.5, 4, 1.5);
+        ctx.moveTo(-2 + recoilOffset, -3.4);
+        ctx.lineTo(13.5 + recoilOffset, -2.3);
+        ctx.lineTo(13.5 + recoilOffset, 2.3);
+        ctx.lineTo(-2 + recoilOffset, 3.4);
+        ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = '#607d8b';
-        ctx.fillRect(3 + recoilOffset, -1.5, 13, 1);
+        // Helle Glanzlinie oben auf dem Rohr
+        ctx.fillStyle = isLvl3 ? 'rgba(255, 224, 130, 0.32)' : 'rgba(255, 255, 255, 0.24)';
+        ctx.fillRect(0 + recoilOffset, -2.1, 12.5, 0.9);
 
-        if (this.recoilTimer > 3) {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-            ctx.beginPath();
-            ctx.arc(19, -1.5, 4.2, 0, Math.PI * 2);
-            ctx.arc(22, 0.5, 3.4, 0, Math.PI * 2);
-            ctx.arc(18.5, 2, 3.2, 0, Math.PI * 2);
-            ctx.fill();
+        // Zier- und Verstärkungsringe am Rohr
+        ctx.fillStyle = metalTrim;
+        ctx.fillRect(12.2 + recoilOffset, -2.8, 2.2, 5.6); // Mündungsring
+        if (isLvl2) {
+            ctx.fillRect(5 + recoilOffset, -3.1, 1.5, 6.2); // Mittelring
+        }
 
-            ctx.fillStyle = '#ffeb3b';
+        // Dezente, warme Glut an der Mündung auf Lvl 3
+        if (isLvl3) {
+            const emberPulse = 0.82 + Math.sin(now * 0.01) * 0.18;
+            ctx.fillStyle = `rgba(255, 130, 20, ${emberPulse})`;
             ctx.beginPath();
-            ctx.arc(17.5, 0, 2.3, 0, Math.PI * 2);
+            ctx.arc(14.3 + recoilOffset, 0, 1.5, 0, Math.PI * 2);
             ctx.fill();
         }
+
+        // Rauchwolke direkt nach dem Schuss
+        if (this.recoilTimer > 0) {
+            const smokeAlpha = Math.min(0.8, (this.recoilTimer / 8) * 0.8);
+            const smokeRadius = 3.2 + (1 - this.recoilTimer / 8) * 4.5;
+            const puffX = 16 + (1 - this.recoilTimer / 8) * 5 + Math.sin(now * 0.02) * 1.2;
+
+            ctx.fillStyle = isLvl3
+                ? `rgba(255, 232, 175, ${smokeAlpha * 0.85})`
+                : `rgba(235, 240, 245, ${smokeAlpha})`;
+            ctx.beginPath();
+            ctx.arc(puffX + recoilOffset, 0, smokeRadius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
         ctx.restore();
     }
 
     drawMageTower(ctx, cx, cy, angle, bob, now) {
-        this.drawGroundRing(ctx, cx, cy + 1, 14.5, 5.5);
+        const isLvl2 = this.level >= 2;
+        const isLvl3 = this.level >= 3;
+        const hornColor = isLvl3 ? '#ffd54f' : (isLvl2 ? '#b0bec5' : '#575046');
+        const auraColor = isLvl3 ? 'rgba(125, 211, 252, 0.35)' : null;
 
-        const beamPulse = 0.45 + Math.sin(now * 0.008) * 0.2;
+        this.drawGroundRing(ctx, cx, cy + 1, 14.5, 5.5, auraColor);
+
+        const beamPulse = (isLvl3 ? 0.65 : (isLvl2 ? 0.52 : 0.45)) + Math.sin(now * 0.008) * 0.2;
         const beamGrad = ctx.createLinearGradient(cx, cy - 26 + bob, cx, cy - 6);
         beamGrad.addColorStop(0, `rgba(125, 211, 252, ${beamPulse})`);
         beamGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = beamGrad;
-        ctx.fillRect(cx - 2.2, cy - 26 + bob, 4.4, 18);
+        ctx.fillRect(cx - (isLvl3 ? 2.8 : 2.2), cy - 26 + bob, isLvl3 ? 5.6 : 4.4, 18);
 
         const stoneGrad = ctx.createLinearGradient(cx - 11, cy - 12, cx + 11, cy + 12);
-        stoneGrad.addColorStop(0, '#5c554c');
+        stoneGrad.addColorStop(0, isLvl2 ? '#6d655a' : '#5c554c');
         stoneGrad.addColorStop(0.5, '#46413a');
         stoneGrad.addColorStop(1, '#2c2925');
         ctx.fillStyle = stoneGrad;
@@ -323,7 +400,7 @@ export class Tower {
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = '#8d6e3f';
+        ctx.fillStyle = isLvl3 ? '#b8860b' : (isLvl2 ? '#9c7840' : '#8d6e3f');
         ctx.beginPath();
         ctx.roundRect(cx - 7.5, cy - 2, 15, 6.5, 2);
         ctx.fill();
@@ -360,13 +437,13 @@ export class Tower {
         ctx.roundRect(cx - 11.5, cy - 13.5, 23, 4.5, 2);
         ctx.fill();
 
-        ctx.fillStyle = '#686157';
+        ctx.fillStyle = isLvl3 ? '#ffd54f' : (isLvl2 ? '#90a4ae' : '#686157');
         ctx.fillRect(cx - 11, cy - 15.5, 4, 2.5);
         ctx.fillRect(cx - 2, cy - 15.5, 4, 2.5);
         ctx.fillRect(cx + 7, cy - 15.5, 4, 2.5);
 
-        ctx.strokeStyle = '#575046';
-        ctx.lineWidth = 3.6;
+        ctx.strokeStyle = hornColor;
+        ctx.lineWidth = isLvl3 ? 4 : 3.6;
         ctx.lineCap = 'round';
 
         ctx.beginPath();
@@ -382,21 +459,22 @@ export class Tower {
         ctx.save();
         ctx.translate(cx, cy - 19.5 + bob);
 
-        const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, 9.5);
-        glow.addColorStop(0, 'rgba(224, 242, 254, 0.95)');
-        glow.addColorStop(0.55, 'rgba(56, 189, 248, 0.45)');
+        const glowRadius = isLvl3 ? 12.5 : (isLvl2 ? 10.8 : 9.5);
+        const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, glowRadius);
+        glow.addColorStop(0, 'rgba(224, 242, 254, 0.98)');
+        glow.addColorStop(0.55, `rgba(56, 189, 248, ${isLvl3 ? 0.65 : 0.45})`);
         glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+        ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
         ctx.fill();
 
-        const spinWidth = Math.max(2, Math.abs(Math.cos(angle)) * 5.8);
-        const height = 7.2;
+        const spinWidth = Math.max(2, Math.abs(Math.cos(angle)) * (isLvl3 ? 6.5 : 5.8));
+        const height = isLvl3 ? 8 : 7.2;
         const gemGrad = ctx.createLinearGradient(-spinWidth, -height, spinWidth, height);
         gemGrad.addColorStop(0, '#ffffff');
-        gemGrad.addColorStop(0.5, '#7dd3fc');
-        gemGrad.addColorStop(1, '#0284c7');
+        gemGrad.addColorStop(0.5, isLvl3 ? '#bae6fd' : '#7dd3fc');
+        gemGrad.addColorStop(1, isLvl3 ? '#0369a1' : '#0284c7');
 
         ctx.fillStyle = gemGrad;
         ctx.beginPath();
@@ -411,6 +489,9 @@ export class Tower {
     }
 
     drawLaserTower(ctx, cx, cy, now) {
+        const isLvl2 = this.level >= 2;
+        const isLvl3 = this.level >= 3;
+
         this.drawGroundRing(ctx, cx, cy + 1, 14.5, 5.5);
 
         const isFiring = !!(this.currentLaserTarget && this.currentLaserTarget.hp > 0);
@@ -418,33 +499,35 @@ export class Tower {
             ? Math.min(1, this.damage / Math.max(0.01, this.maxDamage))
             : 0.25 + Math.sin(now * 0.008) * 0.15;
 
+        // Senkrechter Energiestrahl oben aus der Turmspitze
+        const beamWidth = isLvl3 ? 5.4 : (isLvl2 ? 4.8 : 4.2);
+        const beamAlphaBoost = isLvl3 ? 0.15 : (isLvl2 ? 0.06 : 0);
         const upBeamGrad = ctx.createLinearGradient(cx, cy - 28, cx, cy - 11);
-        upBeamGrad.addColorStop(0, `rgba(255, 82, 82, ${0.5 + chargeBoost * 0.45})`);
+        upBeamGrad.addColorStop(0, `rgba(255, 82, 82, ${Math.min(1, 0.48 + chargeBoost * 0.45 + beamAlphaBoost)})`);
         upBeamGrad.addColorStop(1, 'rgba(255, 61, 0, 0)');
         ctx.fillStyle = upBeamGrad;
-        ctx.fillRect(cx - 2.2, cy - 28, 4.4, 17);
+        ctx.fillRect(cx - beamWidth / 2, cy - 28, beamWidth, 17);
 
+        // Kompakter dunkler Sockel (ohne störenden Außenrahmen)
         const baseGrad = ctx.createLinearGradient(cx - 12, cy + 3, cx + 12, cy + 12);
-        baseGrad.addColorStop(0, '#795548');
-        baseGrad.addColorStop(1, '#2b1e20');
+        baseGrad.addColorStop(0, '#6d4c41');
+        baseGrad.addColorStop(1, '#26191b');
         ctx.fillStyle = baseGrad;
         ctx.beginPath();
         ctx.roundRect(cx - 12, cy + 3, 24, 9, [2, 2, 4, 4]);
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(255, 138, 101, 0.35)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(cx - 11.5, cy + 3.5, 23, 8);
+        // Energie-Kammer unten im Sockel
+        ctx.fillStyle = isLvl3 ? '#ff3d00' : '#d84315';
+        ctx.fillRect(cx - 2.6, cy + 4.5, 5.2, 6);
+        ctx.fillStyle = isLvl3 ? '#fff59d' : (isLvl2 ? '#ffeb3b' : '#ffcc80');
+        ctx.fillRect(cx - (isLvl2 ? 1.3 : 1), cy + 5.5, isLvl2 ? 2.6 : 2, 4);
 
-        ctx.fillStyle = '#ff3d00';
-        ctx.fillRect(cx - 2.5, cy + 4.5, 5, 6);
-        ctx.fillStyle = '#ffeb3b';
-        ctx.fillRect(cx - 1, cy + 5.5, 2, 4);
-
+        // Schlanker Obelisk-Schaft ohne bunte Kontur
         const shaftGrad = ctx.createLinearGradient(cx - 9, cy - 9, cx + 9, cy + 3);
-        shaftGrad.addColorStop(0, '#8d6e63');
+        shaftGrad.addColorStop(0, '#795548');
         shaftGrad.addColorStop(0.55, '#4e342e');
-        shaftGrad.addColorStop(1, '#261a1c');
+        shaftGrad.addColorStop(1, '#241719');
         ctx.fillStyle = shaftGrad;
         ctx.beginPath();
         ctx.moveTo(cx - 9.5, cy + 3);
@@ -454,44 +537,46 @@ export class Tower {
         ctx.closePath();
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(255, 171, 145, 0.3)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
+        // Vertikaler Energieriss in der Mitte
+        const slitGlow = (isLvl3 ? 0.95 : (isLvl2 ? 0.85 : 0.75)) + Math.sin(now * 0.014) * 0.05;
+        ctx.fillStyle = `rgba(255, 61, 0, ${Math.min(1, slitGlow)})`;
+        ctx.fillRect(cx - (isLvl2 ? 1.8 : 1.5), cy - 8, isLvl2 ? 3.6 : 3, 10);
+        ctx.fillStyle = isLvl3 ? '#ffffff' : '#fff3e0';
+        ctx.fillRect(cx - (isLvl2 ? 0.8 : 0.6), cy - 7, isLvl2 ? 1.6 : 1.2, 8);
 
-        const slitGlow = 0.75 + Math.sin(now * 0.014) * 0.25;
-        ctx.fillStyle = `rgba(255, 61, 0, ${slitGlow})`;
-        ctx.fillRect(cx - 1.6, cy - 8, 3.2, 10);
-        ctx.fillStyle = '#fff3e0';
-        ctx.fillRect(cx - 0.6, cy - 7, 1.2, 8);
+        // Seitliche Emitter-Köpfe (dezent, ab Lvl 2 silberner Akzent, ab Lvl 3 warmes Gold)
+        ctx.fillStyle = isLvl3 ? '#c78a2e' : (isLvl2 ? '#90a4ae' : '#455a64');
+        ctx.fillRect(cx - 11.2, cy - 5.8, 2.5, 3.2);
+        ctx.fillRect(cx + 8.7, cy - 5.8, 2.5, 3.2);
 
-        ctx.fillStyle = '#455a64';
-        ctx.fillRect(cx - 11.5, cy - 6, 2.8, 3.5);
-        ctx.fillRect(cx + 8.7, cy - 6, 2.8, 3.5);
-        ctx.fillStyle = '#ff5252';
-        ctx.fillRect(cx - 12, cy - 5.2, 1.4, 2);
-        ctx.fillRect(cx + 10.6, cy - 5.2, 1.4, 2);
+        ctx.fillStyle = isLvl3 ? '#ffeb3b' : '#ff5252';
+        ctx.fillRect(cx - 11.7, cy - 5.1, 1.2, 1.8);
+        ctx.fillRect(cx + 10.5, cy - 5.1, 1.2, 1.8);
 
-        ctx.fillStyle = '#455a64';
+        // Fokus-Kopf oben auf der Spitze
+        ctx.fillStyle = isLvl3 ? '#d4943a' : (isLvl2 ? '#90a4ae' : '#455a64');
         ctx.beginPath();
         ctx.roundRect(cx - 5, cy - 12.2, 10, 3.4, 1.5);
         ctx.fill();
 
-        ctx.fillStyle = isFiring ? '#ffeb3b' : '#ff5252';
+        ctx.fillStyle = isFiring ? '#ffeb3b' : (isLvl3 ? '#ffca28' : (isLvl2 ? '#ff7043' : '#ff5252'));
         ctx.beginPath();
-        ctx.arc(cx, cy - 10.8, 1.6 + chargeBoost * 0.45, 0, Math.PI * 2);
+        ctx.arc(cx, cy - 10.8, 1.6 + chargeBoost * 0.45 + (isLvl3 ? 0.35 : (isLvl2 ? 0.15 : 0)), 0, Math.PI * 2);
         ctx.fill();
     }
 
     drawArcherTower(ctx, cx, cy, recoilOffset, now) {
+        const isLvl2 = this.level >= 2;
+        const isLvl3 = this.level >= 3;
+        const trimColor = isLvl3 ? '#e5b842' : (isLvl2 ? '#cfd8dc' : '#a1887f');
+
         this.drawGroundRing(ctx, cx, cy + 1, 15.5, 5.8);
 
-        // Steinsockel unter den Holzpfosten
-        ctx.fillStyle = '#546e7a';
+        ctx.fillStyle = isLvl3 ? '#6d5d4b' : '#546e7a';
         ctx.fillRect(cx - 11.5, cy + 8.5, 4.5, 3.5);
         ctx.fillRect(cx + 7, cy + 8.5, 4.5, 3.5);
 
-        // Zickzack-Holztreppe & Querstreben zwischen den Pfosten
-        ctx.strokeStyle = '#8d6e63';
+        ctx.strokeStyle = isLvl2 ? '#a1887f' : '#8d6e63';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(cx - 8, cy + 9);
@@ -499,28 +584,24 @@ export class Tower {
         ctx.lineTo(cx - 8, cy - 2);
         ctx.stroke();
 
-        // Vier tragende Holzpfosten mit etwas wärmerem Holzton für besseren Kontrast auf Grün
         ctx.fillStyle = '#4e342e';
         ctx.fillRect(cx - 7.5, cy - 3, 2.5, 11.5);
         ctx.fillRect(cx + 5, cy - 3, 2.5, 11.5);
 
-        ctx.fillStyle = '#6d4c41';
+        ctx.fillStyle = isLvl2 ? '#795548' : '#6d4c41';
         ctx.fillRect(cx - 10.5, cy - 3, 3, 12);
         ctx.fillRect(cx + 7.5, cy - 3, 3, 12);
 
-        // Mittlere Querstrebe
         ctx.fillStyle = '#795548';
         ctx.fillRect(cx - 10.5, cy + 2.5, 21, 2);
 
-        // Umlaufender Balkon / Plattform mit Geländer
-        ctx.fillStyle = '#795548';
+        ctx.fillStyle = isLvl3 ? '#8d6e63' : '#795548';
         ctx.beginPath();
         ctx.roundRect(cx - 14.5, cy - 4.5, 29, 2.8, 1);
         ctx.fill();
 
-        // Geländerpfosten & Handlauf
-        ctx.strokeStyle = '#a1887f';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = trimColor;
+        ctx.lineWidth = isLvl3 ? 1.4 : 1.2;
         ctx.beginPath();
         ctx.moveTo(cx - 14, cy - 7.2);
         ctx.lineTo(cx + 14, cy - 7.2);
@@ -531,20 +612,18 @@ export class Tower {
             ctx.fillRect(cx + gx - 0.6, cy - 7.2, 1.2, 3);
         }
 
-        // Beleuchtete Aussichtskabine oben
-        const cabinGlow = 0.85 + Math.sin(now * 0.01) * 0.15;
+        const cabinGlow = (isLvl3 ? 0.92 : 0.85) + Math.sin(now * 0.01) * 0.12;
         ctx.fillStyle = `rgba(255, 224, 130, ${cabinGlow})`;
         ctx.fillRect(cx - 9.5, cy - 12.5, 19, 8);
 
-        // Holzrahmen & Fensterstreben der Kabine
         ctx.fillStyle = '#6d4c41';
         ctx.fillRect(cx - 10.5, cy - 13, 2.2, 8.5);
         ctx.fillRect(cx + 8.3, cy - 13, 2.2, 8.5);
         ctx.fillRect(cx - 3.5, cy - 13, 1.5, 8.5);
         ctx.fillRect(cx + 2, cy - 13, 1.5, 8.5);
 
-        // Gestuftes graues Schieferdach
-        ctx.fillStyle = '#546e7a';
+        // Unteres Dach bleibt Schiefer/Stein
+        ctx.fillStyle = isLvl3 ? '#4e5d64' : '#546e7a';
         ctx.beginPath();
         ctx.moveTo(cx - 13.5, cy - 12.5);
         ctx.lineTo(cx + 13.5, cy - 12.5);
@@ -553,7 +632,8 @@ export class Tower {
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = '#78909c';
+        // Oberes Dach auf Lvl 3 in warmem Bronze/Gold, auf Lvl 2 heller Schiefer
+        ctx.fillStyle = isLvl3 ? '#d49b35' : (isLvl2 ? '#90a4ae' : '#78909c');
         ctx.beginPath();
         ctx.moveTo(cx - 9.5, cy - 15.2);
         ctx.lineTo(cx + 9.5, cy - 15.2);
@@ -562,23 +642,19 @@ export class Tower {
         ctx.closePath();
         ctx.fill();
 
-        // Kleiner Schornstein & Antenne auf dem Dach
-        ctx.fillStyle = '#455a64';
+        ctx.fillStyle = isLvl3 ? '#d49b35' : '#455a64';
         ctx.fillRect(cx + 3.5, cy - 19.5, 2.2, 2.5);
         ctx.fillRect(cx - 4.5, cy - 20.5, 1, 3.5);
 
-        // Drehbarer Bogen / Balliste auf Höhe der Aussichtsplattform
         ctx.save();
         ctx.translate(cx, cy - 7.5);
         ctx.rotate(this.rotationAngle);
 
-        // Holzschaft / Führung
-        ctx.fillStyle = '#4e342e';
+        ctx.fillStyle = isLvl3 ? '#d49b35' : '#4e342e';
         ctx.fillRect(-3 + recoilOffset, -1.1, 11.5, 2.2);
 
-        // Filigrane geschwungene Bogenarme (oberer und unterer Wurfarm)
-        ctx.strokeStyle = '#efebe9';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = isLvl3 ? '#fff8e1' : '#efebe9';
+        ctx.lineWidth = isLvl3 ? 1.8 : 1.6;
         ctx.lineCap = 'round';
 
         ctx.beginPath();
@@ -591,7 +667,6 @@ export class Tower {
         ctx.quadraticCurveTo(6.5 + recoilOffset, 4.5, 2 + recoilOffset, 6.5);
         ctx.stroke();
 
-        // Feine Sehne zwischen den Wurfarm-Spitzen
         const stringPull = this.recoilTimer <= 3 ? 0.5 : 2.5;
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
         ctx.lineWidth = 0.9;
@@ -601,19 +676,18 @@ export class Tower {
         ctx.lineTo(2 + recoilOffset, 6.5);
         ctx.stroke();
 
-        // Feuerpfeil auf der Sehne (solange nicht gerade abgeschossen)
         if (this.recoilTimer <= 3) {
             ctx.fillStyle = '#a1887f';
             ctx.fillRect(1, -0.7, 10, 1.4);
 
-            ctx.fillStyle = '#ff5722';
+            ctx.fillStyle = isLvl3 ? '#ff1744' : '#ff5722';
             ctx.beginPath();
-            ctx.arc(11.5, 0, 2.3, 0, Math.PI * 2);
+            ctx.arc(11.5, 0, isLvl3 ? 2.6 : 2.3, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.fillStyle = '#ffeb3b';
             ctx.beginPath();
-            ctx.arc(11.8, 0, 1.2, 0, Math.PI * 2);
+            ctx.arc(11.8, 0, isLvl3 ? 1.4 : 1.2, 0, Math.PI * 2);
             ctx.fill();
         }
 
@@ -667,17 +741,7 @@ export class Tower {
             const diamondSpin = this.hasSlowTarget ? this.slowCrystalAngle * 1.6 : now * 0.003;
             this.drawMageTower(ctx, cx, cy, diamondSpin, diamondBob, now);
         } else {
-            this.drawCannonTurret(ctx, cx, cy, recoilOffset);
-        }
-
-        // Level-Punkte oben rechts (nur ab Level 2 anzeigen, damit Button-Icons sauber bleiben)
-        if (this.level > 1) {
-            ctx.fillStyle = '#ffcc00';
-            for (let i = 0; i < this.level; i++) {
-                ctx.beginPath();
-                ctx.arc(px + tileSize - 6 - (i * 5.2), py + 6.5, 1.8, 0, Math.PI * 2);
-                ctx.fill();
-            }
+            this.drawCannonTurret(ctx, cx, cy, recoilOffset, now);
         }
     }
 

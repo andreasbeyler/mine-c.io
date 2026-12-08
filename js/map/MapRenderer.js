@@ -74,7 +74,7 @@ export class MapRenderer {
         for (let i = 0; i < hillCount; i++) {
             const idx = Math.floor(Math.random() * freeGrassTiles.length);
             const tile = freeGrassTiles.splice(idx, 1)[0];
-            gameState.grid[tile.y][tile.x] = 5; // Maulwurfshügel
+            // Grid bleibt auf 0, damit das Feld normal bebaubar ist
             this.moleHills.push({
                 x: tile.x,
                 y: tile.y,
@@ -167,6 +167,12 @@ export class MapRenderer {
         const { tileSize, headerHeight } = GAME_CONFIG;
         if (!gameState.pathNodes || gameState.pathNodes.length === 0) return;
 
+        // Deterministischer Pseudo-Zufallszahlengenerator (0..1) für organische, unregelmäßige Verteilung
+        const rand01 = (n) => {
+            const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+            return x - Math.floor(x);
+        };
+
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -181,33 +187,167 @@ export class MapRenderer {
             });
         };
 
+        // 1. Weicher dunkler Wald-/Moos-Saum außen
         buildPath();
-        ctx.strokeStyle = 'rgba(8, 24, 10, 0.48)';
-        ctx.lineWidth = tileSize + 8;
+        ctx.strokeStyle = 'rgba(22, 36, 16, 0.56)';
+        ctx.lineWidth = tileSize + 9;
         ctx.stroke();
 
+        // 2. Festgetretener dunkler Erdrand
         buildPath();
-        ctx.strokeStyle = '#333b46';
+        ctx.strokeStyle = '#543e2b';
         ctx.lineWidth = tileSize - 1;
         ctx.stroke();
 
+        // 3. Hauptpfad in warmem Erd-/Lehmton
         const pathGrad = ctx.createLinearGradient(0, headerHeight, GAME_CONFIG.width, GAME_CONFIG.height);
-        pathGrad.addColorStop(0, '#6c7685');
-        pathGrad.addColorStop(0.5, '#5e6775');
-        pathGrad.addColorStop(1, '#525b68');
+        pathGrad.addColorStop(0, '#9d7a53');
+        pathGrad.addColorStop(0.5, '#896743');
+        pathGrad.addColorStop(1, '#745435');
         buildPath();
         ctx.strokeStyle = pathGrad;
         ctx.lineWidth = tileSize - 7;
         ctx.stroke();
 
-        ctx.save();
-        ctx.setLineDash([8, 10]);
-        ctx.lineDashOffset = -(Date.now() * 0.015) % 18;
+        // 4. Leicht gewellte, unregelmäßige Laufspur statt starrer Mittellinie
         buildPath();
-        ctx.strokeStyle = 'rgba(235, 245, 255, 0.16)';
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(216, 184, 140, 0.18)';
+        ctx.lineWidth = tileSize * 0.32;
         ctx.stroke();
-        ctx.restore();
+
+        // 5. Organische & zufällig wirkende Details entlang der Segmente
+        const leafPalette = ['#c77c30', '#b55924', '#d69f3e', '#6c8f3b', '#8d5b2c'];
+
+        for (let i = 1; i < gameState.pathNodes.length; i++) {
+            const prev = gameState.pathNodes[i - 1];
+            const curr = gameState.pathNodes[i];
+            const x1 = prev.x * tileSize + tileSize / 2;
+            const y1 = prev.y * tileSize + headerHeight + tileSize / 2;
+            const x2 = curr.x * tileSize + tileSize / 2;
+            const y2 = curr.y * tileSize + headerHeight + tileSize / 2;
+            const segLen = Math.hypot(x2 - x1, y2 - y1);
+            if (segLen < 4) continue;
+
+            const dirX = (x2 - x1) / segLen;
+            const dirY = (y2 - y1) / segLen;
+            const perpX = -dirY;
+            const perpY = dirX;
+
+            // Unregelmäßige Erd- und Moosflecken (auch leicht am Rand)
+            const patchCount = Math.max(4, Math.floor(segLen / 16));
+            for (let p = 0; p < patchCount; p++) {
+                const baseSeed = i * 911 + p * 73;
+                const along = (rand01(baseSeed + 1) * 0.88 + 0.06) * segLen;
+                const latNorm = rand01(baseSeed + 2) * 2 - 1; // -1..1
+                const latDist = latNorm * ((tileSize - 4) * 0.48);
+
+                const px = x1 + dirX * along + perpX * latDist;
+                const py = y1 + dirY * along + perpY * latDist;
+                const rx = 4 + rand01(baseSeed + 3) * 6.5;
+                const ry = 2.2 + rand01(baseSeed + 4) * 3.2;
+                const rot = rand01(baseSeed + 5) * Math.PI * 2;
+
+                const isEdgeMoss = Math.abs(latNorm) > 0.65 && rand01(baseSeed + 6) > 0.35;
+                ctx.fillStyle = isEdgeMoss
+                    ? `rgba(52, 84, 34, ${0.18 + rand01(baseSeed + 7) * 0.14})`
+                    : `rgba(88, 58, 34, ${0.16 + rand01(baseSeed + 8) * 0.15})`;
+
+                ctx.beginPath();
+                ctx.ellipse(px, py, rx, ry, rot, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Zufällig verteilte Kiesel, Laubblätter und Äste (mit natürlichen Lücken & Gruppen)
+            const propCount = Math.max(6, Math.floor(segLen / 9));
+            for (let k = 0; k < propCount; k++) {
+                const seed = i * 1777 + k * 139;
+                const rType = rand01(seed + 1);
+                if (rType < 0.24) continue; // Natürliche Lücken, damit der Pfad nicht überladen wirkt
+
+                const along = (rand01(seed + 2) * 0.92 + 0.04) * segLen;
+                const latNorm = rand01(seed + 3) * 2 - 1;
+                const latDist = latNorm * ((tileSize - 11) * 0.46);
+
+                const px = x1 + dirX * along + perpX * latDist;
+                const py = y1 + dirY * along + perpY * latDist;
+                const angle = rand01(seed + 4) * Math.PI * 2;
+
+                if (rType < 0.58) {
+                    // Kieselstein mit variierender Form und Schattierung
+                    const radX = 1.5 + rand01(seed + 5) * 2.2;
+                    const radY = 1.0 + rand01(seed + 6) * 1.2;
+                    const lightStone = rand01(seed + 7) > 0.48;
+
+                    const g = ctx.createRadialGradient(px - radX * 0.3, py - radY * 0.3, 0.3, px, py, radX + 1);
+                    if (lightStone) {
+                        g.addColorStop(0, '#ebe3ce');
+                        g.addColorStop(1, '#857c6e');
+                    } else {
+                        g.addColorStop(0, '#9a9389');
+                        g.addColorStop(1, '#443d36');
+                    }
+
+                    ctx.fillStyle = g;
+                    ctx.beginPath();
+                    ctx.ellipse(px, py, radX, radY, angle, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (rType < 0.84) {
+                    // Laubblatt mit zufälliger Farbe, Größe und leichtem Knick
+                    const color = leafPalette[Math.floor(rand01(seed + 8) * leafPalette.length)];
+                    const len = 2.2 + rand01(seed + 9) * 2.0;
+                    const wid = 1.1 + rand01(seed + 10) * 1.0;
+
+                    ctx.save();
+                    ctx.translate(px, py);
+                    ctx.rotate(angle);
+
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, len, wid, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(48, 28, 12, 0.45)';
+                    ctx.lineWidth = 0.6;
+                    ctx.beginPath();
+                    ctx.moveTo(-len * 0.75, 0);
+                    ctx.lineTo(len * 0.75, 0);
+                    ctx.stroke();
+
+                    ctx.restore();
+                } else {
+                    // Kleiner Ast / Zweig mit variierender Länge, Biegung und Abzweigung
+                    const len = 4.5 + rand01(seed + 11) * 5.5;
+                    const curve = (rand01(seed + 12) * 2 - 1) * 2.2;
+                    const branchAt = 0.35 + rand01(seed + 13) * 0.35;
+                    const branchLen = 2.0 + rand01(seed + 14) * 2.8;
+                    const branchSide = rand01(seed + 15) > 0.5 ? 1 : -1;
+
+                    ctx.save();
+                    ctx.translate(px, py);
+                    ctx.rotate(angle);
+
+                    ctx.strokeStyle = rand01(seed + 16) > 0.5 ? '#4a2e19' : '#3b2414';
+                    ctx.lineWidth = 1.1 + rand01(seed + 17) * 0.65;
+
+                    ctx.beginPath();
+                    ctx.moveTo(-len * 0.5, 0);
+                    ctx.quadraticCurveTo(0, curve, len * 0.5, 0);
+                    ctx.stroke();
+
+                    if (rand01(seed + 18) > 0.25) {
+                        const bx = -len * 0.5 + len * branchAt;
+                        const by = curve * (1 - Math.abs(branchAt - 0.5) * 1.5);
+                        ctx.lineWidth = 0.9;
+                        ctx.beginPath();
+                        ctx.moveTo(bx, by);
+                        ctx.lineTo(bx + branchLen * 0.6, by + branchSide * branchLen);
+                        ctx.stroke();
+                    }
+
+                    ctx.restore();
+                }
+            }
+        }
 
         ctx.restore();
     }
@@ -666,45 +806,115 @@ export class MapRenderer {
             peek = Math.sin(local * Math.PI);
         }
 
-        if (peek > 0.05) {
-            const headY = baseY - 3 - peek * 8;
+        // Bodenschatten des Maulwurfshügels
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(cx + 1, baseY + 1.5, 14.5, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hinterer Teil des Erdhügels
+        const hillBackGrad = ctx.createLinearGradient(cx - 13, baseY - 7, cx + 13, baseY + 2);
+        hillBackGrad.addColorStop(0, '#795548');
+        hillBackGrad.addColorStop(0.6, '#54382e');
+        hillBackGrad.addColorStop(1, '#36221b');
+
+        ctx.fillStyle = hillBackGrad;
+        ctx.beginPath();
+        ctx.ellipse(cx, baseY + 0.5, 13.5, 6.2, 0, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        // Dunkles Loch oben im Hügel
+        ctx.fillStyle = '#1b100c';
+        ctx.beginPath();
+        ctx.ellipse(cx, baseY - 4.2, 5.2, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (peek > 0.04) {
+            const headY = baseY - 2.5 - peek * 7.5;
+            const tilt = Math.sin(now * 0.012 + hillData.cycleOffset) * 0.08;
+
             ctx.save();
             ctx.beginPath();
-            ctx.rect(px, py, GAME_CONFIG.tileSize, baseY - py);
+            ctx.rect(px - 2, py - 4, GAME_CONFIG.tileSize + 4, baseY - 3.5 - (py - 4));
             ctx.clip();
 
+            ctx.translate(cx, headY);
+            ctx.rotate(tilt);
+
+            // Samtiger Maulwurfskopf mit leichtem Fell-Verlauf
+            const furGrad = ctx.createRadialGradient(-2, -3, 1, 0, 0, 7.5);
+            furGrad.addColorStop(0, '#6d4c41');
+            furGrad.addColorStop(0.65, '#3e2723');
+            furGrad.addColorStop(1, '#231411');
+
+            ctx.fillStyle = furGrad;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 6.6, 5.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Feiner Lichtschimmer oben auf dem Fell
+            ctx.strokeStyle = 'rgba(188, 155, 135, 0.25)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(0, -0.5, 5.2, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+
+            // Kleine Grabe-Pfötchen links & rechts an der Seite
             ctx.fillStyle = '#4e342e';
             ctx.beginPath();
-            ctx.arc(cx, headY, 6.2, 0, Math.PI * 2);
+            ctx.ellipse(-6.2, 2.5, 2.5, 1.5, -0.35, 0, Math.PI * 2);
+            ctx.ellipse(6.2, 2.5, 2.5, 1.5, 0.35, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.fillStyle = '#111111';
+            // Kleine Augen mit Glanzpunkt
+            ctx.fillStyle = '#0d0807';
             ctx.beginPath();
-            ctx.arc(cx - 2.3, headY - 1.2, 1.1, 0, Math.PI * 2);
-            ctx.arc(cx + 2.3, headY - 1.2, 1.1, 0, Math.PI * 2);
+            ctx.arc(-2.4, -1.2, 1.25, 0, Math.PI * 2);
+            ctx.arc(2.4, -1.2, 1.25, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.fillStyle = '#ff8a80';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
             ctx.beginPath();
-            ctx.ellipse(cx, headY + 1.2, 2.1, 1.4, 0, 0, Math.PI * 2);
+            ctx.arc(-2.7, -1.6, 0.45, 0, Math.PI * 2);
+            ctx.arc(2.1, -1.6, 0.45, 0, Math.PI * 2);
             ctx.fill();
+
+            // Kleine Schnauze / Nase
+            ctx.fillStyle = '#e58a8a';
+            ctx.beginPath();
+            ctx.ellipse(0, 1.2, 1.8, 1.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Zarte Schnurrhaare
+            ctx.strokeStyle = 'rgba(220, 200, 185, 0.45)';
+            ctx.lineWidth = 0.75;
+            ctx.beginPath();
+            ctx.moveTo(-3.2, 1.0); ctx.lineTo(-6.8, 0.2);
+            ctx.moveTo(-3.2, 1.8); ctx.lineTo(-6.5, 2.0);
+            ctx.moveTo(3.2, 1.0); ctx.lineTo(6.8, 0.2);
+            ctx.moveTo(3.2, 1.8); ctx.lineTo(6.5, 2.0);
+            ctx.stroke();
 
             ctx.restore();
         }
 
-        const hillGrad = ctx.createRadialGradient(cx - 3, baseY - 6, 2, cx, baseY, 15);
-        hillGrad.addColorStop(0, '#8d6e63');
-        hillGrad.addColorStop(0.7, '#5d4037');
-        hillGrad.addColorStop(1, '#3e2723');
+        // Vorderer Teil des Erdhügels, damit der Maulwurf wirklich aus dem Loch herauskommt
+        const hillFrontGrad = ctx.createLinearGradient(cx - 13, baseY - 3, cx + 13, baseY + 3);
+        hillFrontGrad.addColorStop(0, '#8d6e63');
+        hillFrontGrad.addColorStop(0.55, '#5d4037');
+        hillFrontGrad.addColorStop(1, '#3b251e');
 
-        ctx.fillStyle = hillGrad;
+        ctx.fillStyle = hillFrontGrad;
         ctx.beginPath();
-        ctx.ellipse(cx, baseY + 1, 13.5, 6.5, 0, Math.PI, Math.PI * 2);
+        ctx.ellipse(cx, baseY + 0.5, 13.5, 5.2, 0, 0, Math.PI);
         ctx.fill();
 
-        ctx.fillStyle = '#231510';
+        // Kleine Erdklümpchen am Hügelrand
+        ctx.fillStyle = '#4e342e';
         ctx.beginPath();
-        ctx.ellipse(cx, baseY - 4.5, 4.2, 2, 0, 0, Math.PI * 2);
+        ctx.arc(cx - 9.5, baseY + 1.5, 1.5, 0, Math.PI * 2);
+        ctx.arc(cx + 8.5, baseY + 2.0, 1.3, 0, Math.PI * 2);
+        ctx.arc(cx - 2.5, baseY + 2.5, 1.2, 0, Math.PI * 2);
         ctx.fill();
     }
 
@@ -742,81 +952,155 @@ export class MapRenderer {
         const { tileSize } = GAME_CONFIG;
         const cx = px + tileSize / 2;
         const cy = py + tileSize / 2;
-        const now = Date.now();
-        const pulse = 1 + Math.sin(now * 0.0045) * 0.08;
 
         ctx.save();
 
-        // Düsterer violett-roter Schimmer aus dem Höhlenmaul
-        const glow = ctx.createRadialGradient(cx, cy + 2, 3, cx, cy + 2, 42 * pulse);
-        glow.addColorStop(0, 'rgba(190, 35, 95, 0.45)');
-        glow.addColorStop(0.5, 'rgba(90, 20, 115, 0.25)');
-        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = glow;
+        // Weicher Schatten am Fuß des Bergs und Übergang in den Weg
+        const groundShadow = ctx.createRadialGradient(cx, cy + 13, 4, cx, cy + 13, 35);
+        groundShadow.addColorStop(0, 'rgba(0, 0, 0, 0.52)');
+        groundShadow.addColorStop(0.65, 'rgba(0, 0, 0, 0.25)');
+        groundShadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = groundShadow;
         ctx.beginPath();
-        ctx.arc(cx, cy + 2, 42 * pulse, 0, Math.PI * 2);
+        ctx.ellipse(cx + 1, cy + 13, 35, 13, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Schwerer Bodenschatten
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-        ctx.beginPath();
-        ctx.ellipse(cx + 2, cy + 14, 32, 13, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Böses, zackiges Felsmassiv mit steilen Gipfeln
-        const rockGrad = ctx.createLinearGradient(cx - 32, cy - 28, cx + 32, cy + 16);
-        rockGrad.addColorStop(0, '#4a4e5c');
-        rockGrad.addColorStop(0.5, '#2b2e38');
-        rockGrad.addColorStop(1, '#16181f');
+        // Felsmassiv mit zackigem Bergrücken
+        const rockGrad = ctx.createLinearGradient(cx - 34, cy - 30, cx + 34, cy + 16);
+        rockGrad.addColorStop(0, '#5a606e');
+        rockGrad.addColorStop(0.55, '#343844');
+        rockGrad.addColorStop(1, '#1b1d24');
 
         ctx.fillStyle = rockGrad;
         ctx.beginPath();
-        ctx.moveTo(cx - 33, cy + 12);
-        ctx.lineTo(cx - 27, cy - 8);
-        ctx.lineTo(cx - 18, cy - 25); // Linke Zacke
-        ctx.lineTo(cx - 9, cy - 15);
-        ctx.lineTo(cx, cy - 30);      // Hoher Mittelgipfel
-        ctx.lineTo(cx + 10, cy - 16);
-        ctx.lineTo(cx + 20, cy - 24); // Rechte Zacke
-        ctx.lineTo(cx + 28, cy - 7);
-        ctx.lineTo(cx + 34, cy + 12);
+        ctx.moveTo(cx - 34, cy + 12);
+        ctx.lineTo(cx - 28, cy - 7);
+        ctx.lineTo(cx - 19, cy - 24);
+        ctx.lineTo(cx - 10, cy - 15);
+        ctx.lineTo(cx, cy - 30);
+        ctx.lineTo(cx + 11, cy - 16);
+        ctx.lineTo(cx + 21, cy - 23);
+        ctx.lineTo(cx + 29, cy - 6);
+        ctx.lineTo(cx + 35, cy + 12);
         ctx.closePath();
         ctx.fill();
 
-        // Scharfe dunkle Umrandung & glühende Risse im Gestein
-        ctx.strokeStyle = '#111217';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#14161c';
+        ctx.lineWidth = 1.8;
         ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(255, 65, 110, 0.55)';
-        ctx.lineWidth = 1.4;
+        // Kantigere, versetzte Felsbrocken links am Eingang mit klarer Kantenzeichnung
+        const leftRockOuter = ctx.createLinearGradient(cx - 30, cy + 4, cx - 17, cy + 13);
+        leftRockOuter.addColorStop(0, '#6b7282');
+        leftRockOuter.addColorStop(1, '#363b47');
+        ctx.fillStyle = leftRockOuter;
         ctx.beginPath();
-        ctx.moveTo(cx - 14, cy - 14);
-        ctx.lineTo(cx - 9, cy - 5);
-        ctx.lineTo(cx + 13, cy - 13);
-        ctx.lineTo(cx + 8, cy - 4);
+        ctx.moveTo(cx - 30, cy + 12);
+        ctx.lineTo(cx - 28, cy + 5);
+        ctx.lineTo(cx - 21, cy + 4);
+        ctx.lineTo(cx - 17, cy + 9);
+        ctx.lineTo(cx - 19, cy + 13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#12141a';
+        ctx.lineWidth = 1.3;
         ctx.stroke();
 
-        // Düstere Felsbrocken am Fuß
-        ctx.fillStyle = '#232630';
+        // Heller Lichtakzent oben-links am äußeren Stein
+        ctx.strokeStyle = 'rgba(200, 210, 225, 0.38)';
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.ellipse(cx - 28, cy + 12, 6.5, 4.2, -0.25, 0, Math.PI * 2);
-        ctx.ellipse(cx + 28, cy + 12, 6, 4, 0.25, 0, Math.PI * 2);
+        ctx.moveTo(cx - 27.5, cy + 5.5);
+        ctx.lineTo(cx - 21.3, cy + 4.5);
+        ctx.stroke();
+
+        // Innerer linker Stein mit Kontrast zum äußeren Brocken
+        const leftRockInner = ctx.createLinearGradient(cx - 22, cy + 8, cx - 13, cy + 14);
+        leftRockInner.addColorStop(0, '#525866');
+        leftRockInner.addColorStop(1, '#262932');
+        ctx.fillStyle = leftRockInner;
+        ctx.beginPath();
+        ctx.moveTo(cx - 22, cy + 13);
+        ctx.lineTo(cx - 18, cy + 8);
+        ctx.lineTo(cx - 13, cy + 10);
+        ctx.lineTo(cx - 14, cy + 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#12141a';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+
+        // Kantigere, versetzte Felsbrocken rechts am Eingang mit klarer Kantenzeichnung
+        const rightRockOuter = ctx.createLinearGradient(cx + 18, cy + 4, cx + 31, cy + 13);
+        rightRockOuter.addColorStop(0, '#5d6372');
+        rightRockOuter.addColorStop(1, '#2d313c');
+        ctx.fillStyle = rightRockOuter;
+        ctx.beginPath();
+        ctx.moveTo(cx + 18, cy + 9);
+        ctx.lineTo(cx + 22, cy + 4);
+        ctx.lineTo(cx + 29, cy + 5);
+        ctx.lineTo(cx + 31, cy + 12);
+        ctx.lineTo(cx + 20, cy + 13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#12141a';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+
+        // Heller Lichtakzent oben am äußeren rechten Stein
+        ctx.strokeStyle = 'rgba(200, 210, 225, 0.32)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(cx + 22.3, cy + 4.5);
+        ctx.lineTo(cx + 28.5, cy + 5.5);
+        ctx.stroke();
+
+        // Innerer rechter Stein
+        const rightRockInner = ctx.createLinearGradient(cx + 13, cy + 8, cx + 22, cy + 14);
+        rightRockInner.addColorStop(0, '#494f5c');
+        rightRockInner.addColorStop(1, '#22252e');
+        ctx.fillStyle = rightRockInner;
+        ctx.beginPath();
+        ctx.moveTo(cx + 13, cy + 10);
+        ctx.lineTo(cx + 18, cy + 8);
+        ctx.lineTo(cx + 22, cy + 13);
+        ctx.lineTo(cx + 14, cy + 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#12141a';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+
+        // Natürlicher, unregelmäßiger Höhleneingang mit weichem Auslauf in den Weg
+        const caveGrad = ctx.createLinearGradient(cx, cy - 11, cx, cy + 16);
+        caveGrad.addColorStop(0, '#040507');
+        caveGrad.addColorStop(0.68, '#090b10');
+        caveGrad.addColorStop(1, 'rgba(12, 14, 20, 0)');
+
+        ctx.fillStyle = caveGrad;
+        ctx.beginPath();
+        ctx.moveTo(cx - 14, cy + 15);
+        ctx.lineTo(cx - 15, cy + 1);
+        ctx.lineTo(cx - 10, cy - 7);
+        ctx.lineTo(cx - 3, cy - 10);
+        ctx.lineTo(cx + 4, cy - 11);
+        ctx.lineTo(cx + 11, cy - 6);
+        ctx.lineTo(cx + 15, cy + 2);
+        ctx.lineTo(cx + 14, cy + 15);
+        ctx.closePath();
         ctx.fill();
 
-        // Tiefer, böser Höhleneingang
-        ctx.fillStyle = '#09050d';
+        // Scharfe Fels-Überhangkante oben über dem Eingang
+        ctx.strokeStyle = '#5a6172';
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(cx, cy + 3, 14.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Glühende Augen / Energie-Funken tief in der Höhle
-        const eyeGlow = 0.55 + Math.sin(now * 0.008) * 0.35;
-        ctx.fillStyle = `rgba(255, 50, 95, ${Math.max(0.2, eyeGlow)})`;
-        ctx.beginPath();
-        ctx.arc(cx - 5, cy + 2, 2, 0, Math.PI * 2);
-        ctx.arc(cx + 5, cy + 2, 2, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(cx - 15, cy + 1);
+        ctx.lineTo(cx - 10, cy - 7);
+        ctx.lineTo(cx - 3, cy - 10);
+        ctx.lineTo(cx + 4, cy - 11);
+        ctx.lineTo(cx + 11, cy - 6);
+        ctx.lineTo(cx + 15, cy + 2);
+        ctx.stroke();
 
         ctx.restore();
     }
@@ -1149,7 +1433,7 @@ export class MapRenderer {
 
         this.drawMeadowBackground();
         this.drawSmoothPath();
-	this.drawCorruptionBlend(now)
+        this.drawCorruptionBlend(now);
 
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
@@ -1161,6 +1445,13 @@ export class MapRenderer {
                 else if (gameState.grid[y][x] === 3) this.drawBush(px, py, sway, x, y);
                 else if (gameState.grid[y][x] === 4) this.drawFlower(px, py, sway, x, y, now);
             }
+        }
+
+        // Maulwurfshügel ausblenden, falls ein Turm auf das Feld gebaut wurde
+        if (Array.isArray(gameState.towers)) {
+            this.moleHills = this.moleHills.filter(
+                hill => !gameState.towers.some(t => t.x === hill.x && t.y === hill.y)
+            );
         }
 
         for (const hill of this.moleHills) {
