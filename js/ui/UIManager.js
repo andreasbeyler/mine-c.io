@@ -7,6 +7,8 @@ export class UIManager {
     constructor(supabaseService, callbacks) {
         this.supabaseService = supabaseService;
         this.callbacks = callbacks;
+        this.isRecoveringPassword = window.location.hash.includes('type=recovery') ||
+                                    window.location.search.includes('type=recovery');
 
         this.elements = {
             startScreen: document.getElementById('startScreen'),
@@ -131,16 +133,37 @@ export class UIManager {
     }
 
     async initAuth() {
+        if (this.isRecoveringPassword) {
+            this.showResetPassword();
+        }
+
         this.supabaseService.onAuthStateChange(async (event, session) => {
             if (event === 'PASSWORD_RECOVERY') {
+                this.isRecoveringPassword = true;
                 this.showResetPassword();
+                return;
+            }
+            if (this.isRecoveringPassword) {
+                if (session && session.user) {
+                    gameState.currentUser = session.user;
+                    gameState.currentUsername = await this.supabaseService.fetchUserProfile(session.user.id);
+                }
                 return;
             }
             await this.applySession(session);
         });
 
         const session = await this.supabaseService.getSession();
-        await this.applySession(session);
+        if (this.isRecoveringPassword) {
+            if (session && session.user) {
+                gameState.currentUser = session.user;
+                gameState.currentUsername = await this.supabaseService.fetchUserProfile(session.user.id);
+            }
+            this.showResetPassword();
+        } else {
+            await this.applySession(session);
+        }
+
         await this.refreshLeaderboard();
     }
 
@@ -174,6 +197,7 @@ export class UIManager {
         const email = el.authEmail.value.trim();
         const password = el.authPassword.value.trim();
         if (!email || !password) {
+            el.authMsg.style.color = '#ff5555';
             el.authMsg.innerText = 'Bitte E-Mail & Passwort eingeben.';
             return;
         }
@@ -201,10 +225,14 @@ export class UIManager {
         }
         el.authMsg.style.color = '#aaaaaa';
         el.authMsg.innerText = 'Registriere...';
-        const { error } = await this.supabaseService.signUp(username, email, password);
+        const { data, error } = await this.supabaseService.signUp(username, email, password);
         if (error) {
             el.authMsg.style.color = '#ff5555';
             el.authMsg.innerText = error.message;
+        } else if (data && !data.session) {
+            el.authMsg.style.color = '#00ff00';
+            el.authMsg.innerText = 'Registrierung fast fertig! Bitte E-Mail-Postfach prüfen und Link bestätigen.';
+            el.authPassword.value = '';
         } else {
             el.authMsg.style.color = '#00ff00';
             el.authMsg.innerText = 'Registrierung erfolgreich! Du bist eingeloggt.';
@@ -250,14 +278,19 @@ export class UIManager {
             el.resetMsg.style.color = '#00ff00';
             el.resetMsg.innerText = 'Passwort erfolgreich geändert!';
             el.newPasswordInput.value = '';
-            setTimeout(() => {
-                el.resetPasswordSection.style.display = 'none';
-                el.userStatusRow.style.display = 'flex';
-            }, 1500);
+            this.isRecoveringPassword = false;
+            window.history.replaceState({}, document.title, window.location.pathname);
+
+            const session = await this.supabaseService.getSession();
+            setTimeout(async () => {
+                el.resetMsg.innerText = '';
+                await this.applySession(session);
+            }, 1200);
         }
     }
 
     async handleLogout() {
+        this.isRecoveringPassword = false;
         await this.supabaseService.signOut();
     }
 
