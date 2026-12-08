@@ -665,7 +665,7 @@ export class Enemy {
         } else if (this.type === 'spider') {
             this.drawSpider(ctx, stride);
         } else if (this.type === 'golem') {
-            this.drawGolem(ctx, stride, isRaging);
+            this.drawGolem(ctx, stride, isGolemRaging);
         } else if (this.type === 'boss') {
             this.drawBoss(ctx, now);
         } else {
