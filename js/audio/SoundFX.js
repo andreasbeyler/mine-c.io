@@ -218,7 +218,8 @@ class SoundController {
     }
 
     waveComplete() {
-        if (!this.audioCtx) return;
+        if (!gameState.soundEnabled) return;
+        this.initAudio();
         const now = this.audioCtx.currentTime;
         [523.25, 659.25, 783.99, 1046.50].forEach((freq, index) => {
             const osc = this.audioCtx.createOscillator();

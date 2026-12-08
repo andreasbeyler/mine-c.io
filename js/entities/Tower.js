@@ -195,14 +195,19 @@ export class Tower {
             if (this.attackCooldown > 0) this.attackCooldown--;
             if (this.attackCooldown === 0 && targetForAiming) {
                 const pType = (this.type === 'fire') ? 'fire' : 'normal';
-                if (this.type === 'fire') soundFX.fire();
-                else soundFX.shoot();
+                const spawnY = (this.type === 'fire') ? cy - 7.5 : cy;
 
-                gameState.projectiles.push(new Projectile(cx, cy, targetForAiming, this.damage, pType));
+                if (this.type === 'fire') {
+                    soundFX.fire();
+                } else {
+                    soundFX.shoot();
+                    const angle = Math.atan2(targetForAiming.y - cy, targetForAiming.x - cx);
+                    gameState.smokeParticles.push(new SmokeParticle(cx, cy, angle));
+                }
+
+                gameState.projectiles.push(new Projectile(cx, spawnY, targetForAiming, this.damage, pType));
                 this.attackCooldown = this.cooldownMax;
                 this.recoilTimer = 8;
-                const angle = Math.atan2(targetForAiming.y - cy, targetForAiming.x - cx);
-                gameState.smokeParticles.push(new SmokeParticle(cx, cy, angle));
             }
         }
     }
@@ -214,11 +219,9 @@ export class Tower {
         ctx.fill();
     }
 
-    // Gepanzerter Bunker-/Kanonenturm im Stil von kanonen.jpg
     drawCannonTurret(ctx, cx, cy, recoilOffset) {
         this.drawGroundRing(ctx, cx, cy + 1, 16, 6);
 
-        // Unterer gestufter Metall-/Steinsockel
         const baseGrad = ctx.createLinearGradient(cx - 14, cy + 2, cx + 14, cy + 12);
         baseGrad.addColorStop(0, '#9e9e9e');
         baseGrad.addColorStop(0.5, '#616161');
@@ -228,7 +231,6 @@ export class Tower {
         ctx.roundRect(cx - 14.5, cy + 2, 29, 10.5, [2, 2, 5, 5]);
         ctx.fill();
 
-        // Vertikale Panzerplatten-Rillen am Sockel
         ctx.strokeStyle = 'rgba(30, 35, 40, 0.65)';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
@@ -237,13 +239,11 @@ export class Tower {
         ctx.moveTo(cx + 8, cy + 2.5); ctx.lineTo(cx + 8, cy + 12);
         ctx.stroke();
 
-        // Dunkler Panzer-Gürtel zwischen Sockel und Kuppel
         ctx.fillStyle = '#263238';
         ctx.beginPath();
         ctx.roundRect(cx - 15, cy - 0.5, 30, 3.5, 1.5);
         ctx.fill();
 
-        // Gewölbte graue Geschützkuppel
         const domeGrad = ctx.createRadialGradient(cx - 4, cy - 9, 2, cx, cy - 2, 15);
         domeGrad.addColorStop(0, '#cfd8dc');
         domeGrad.addColorStop(0.55, '#78909c');
@@ -254,14 +254,12 @@ export class Tower {
         ctx.closePath();
         ctx.fill();
 
-        // Panzerplatten-Linie auf der Kuppel
         ctx.strokeStyle = 'rgba(38, 50, 56, 0.55)';
         ctx.lineWidth = 1.1;
         ctx.beginPath();
         ctx.arc(cx, cy - 0.5, 13.3, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
 
-        // Roter Sensor-/Emblem-Akzent vorne an der Kuppel (wie in kanonen.jpg)
         ctx.fillStyle = '#c62828';
         ctx.beginPath();
         ctx.roundRect(cx - 5, cy - 8.5, 4, 4.5, 1);
@@ -269,28 +267,23 @@ export class Tower {
         ctx.fillStyle = '#ef5350';
         ctx.fillRect(cx - 4.3, cy - 7.8, 1.6, 1.6);
 
-        // Langes, schlankes Geschützrohr oben an der Kuppel
         ctx.save();
         ctx.translate(cx, cy - 6.5);
         ctx.rotate(this.rotationAngle);
 
-        // Rohr-Halterung an der Kuppel
         ctx.fillStyle = '#263238';
         ctx.beginPath();
         ctx.roundRect(-2, -3, 6, 6, 2);
         ctx.fill();
 
-        // Schlankes Kanonenrohr
         ctx.fillStyle = '#1c2428';
         ctx.beginPath();
         ctx.roundRect(2 + recoilOffset, -2, 15.5, 4, 1.5);
         ctx.fill();
 
-        // Helle Oberkante auf dem Rohr für Kontrast
         ctx.fillStyle = '#607d8b';
         ctx.fillRect(3 + recoilOffset, -1.5, 13, 1);
 
-        // Mündungsfeuer & kleine Rauchwolke beim Schuss (wie in kanonen.jpg)
         if (this.recoilTimer > 3) {
             ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
             ctx.beginPath();
@@ -310,7 +303,6 @@ export class Tower {
     drawMageTower(ctx, cx, cy, angle, bob, now) {
         this.drawGroundRing(ctx, cx, cy + 1, 14.5, 5.5);
 
-        // Lichtstrahl zwischen den oberen Turmhörnern
         const beamPulse = 0.45 + Math.sin(now * 0.008) * 0.2;
         const beamGrad = ctx.createLinearGradient(cx, cy - 26 + bob, cx, cy - 6);
         beamGrad.addColorStop(0, `rgba(125, 211, 252, ${beamPulse})`);
@@ -318,7 +310,6 @@ export class Tower {
         ctx.fillStyle = beamGrad;
         ctx.fillRect(cx - 2.2, cy - 26 + bob, 4.4, 18);
 
-        // Steinturm-Körper
         const stoneGrad = ctx.createLinearGradient(cx - 11, cy - 12, cx + 11, cy + 12);
         stoneGrad.addColorStop(0, '#5c554c');
         stoneGrad.addColorStop(0.5, '#46413a');
@@ -332,13 +323,11 @@ export class Tower {
         ctx.closePath();
         ctx.fill();
 
-        // Warmes Stein-/Sand-Band im Turm
         ctx.fillStyle = '#8d6e3f';
         ctx.beginPath();
         ctx.roundRect(cx - 7.5, cy - 2, 15, 6.5, 2);
         ctx.fill();
 
-        // Steinblock-Fugen
         ctx.strokeStyle = 'rgba(25, 23, 20, 0.55)';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
@@ -346,7 +335,6 @@ export class Tower {
         ctx.moveTo(cx - 11, cy + 6); ctx.lineTo(cx + 11, cy + 6);
         ctx.stroke();
 
-        // Ranken / grüne Blätter getrennt links und rechts am Turm
         ctx.fillStyle = '#4caf50';
         ctx.beginPath();
         ctx.roundRect(cx - 12.5, cy - 3, 4.2, 11, 2);
@@ -367,7 +355,6 @@ export class Tower {
         ctx.arc(cx + 10.2, cy + 2.5, 2.3, 0, Math.PI * 2);
         ctx.fill();
 
-        // Obere Plattform mit Zinnen
         ctx.fillStyle = '#3e3a34';
         ctx.beginPath();
         ctx.roundRect(cx - 11.5, cy - 13.5, 23, 4.5, 2);
@@ -378,7 +365,6 @@ export class Tower {
         ctx.fillRect(cx - 2, cy - 15.5, 4, 2.5);
         ctx.fillRect(cx + 7, cy - 15.5, 4, 2.5);
 
-        // Zwei gebogene Hörner / Zacken oben
         ctx.strokeStyle = '#575046';
         ctx.lineWidth = 3.6;
         ctx.lineCap = 'round';
@@ -393,7 +379,6 @@ export class Tower {
         ctx.quadraticCurveTo(cx + 13, cy - 23, cx + 5.5, cy - 26);
         ctx.stroke();
 
-        // Rotierender Magie-Diamant zwischen den Hörnern
         ctx.save();
         ctx.translate(cx, cy - 19.5 + bob);
 
@@ -425,7 +410,7 @@ export class Tower {
         ctx.restore();
     }
 
-drawLaserTower(ctx, cx, cy, now) {
+    drawLaserTower(ctx, cx, cy, now) {
         this.drawGroundRing(ctx, cx, cy + 1, 14.5, 5.5);
 
         const isFiring = !!(this.currentLaserTarget && this.currentLaserTarget.hp > 0);
@@ -433,14 +418,12 @@ drawLaserTower(ctx, cx, cy, now) {
             ? Math.min(1, this.damage / Math.max(0.01, this.maxDamage))
             : 0.25 + Math.sin(now * 0.008) * 0.15;
 
-        // Senkrechter Energiestrahl oben aus der Turmspitze
         const upBeamGrad = ctx.createLinearGradient(cx, cy - 28, cx, cy - 11);
         upBeamGrad.addColorStop(0, `rgba(255, 82, 82, ${0.5 + chargeBoost * 0.45})`);
         upBeamGrad.addColorStop(1, 'rgba(255, 61, 0, 0)');
         ctx.fillStyle = upBeamGrad;
         ctx.fillRect(cx - 2.2, cy - 28, 4.4, 17);
 
-        // Unterer Sockel mit heller Oberkante
         const baseGrad = ctx.createLinearGradient(cx - 12, cy + 3, cx + 12, cy + 12);
         baseGrad.addColorStop(0, '#795548');
         baseGrad.addColorStop(1, '#2b1e20');
@@ -453,13 +436,11 @@ drawLaserTower(ctx, cx, cy, now) {
         ctx.lineWidth = 1;
         ctx.strokeRect(cx - 11.5, cy + 3.5, 23, 8);
 
-        // Glühender Kern unten
         ctx.fillStyle = '#ff3d00';
         ctx.fillRect(cx - 2.5, cy + 4.5, 5, 6);
         ctx.fillStyle = '#ffeb3b';
         ctx.fillRect(cx - 1, cy + 5.5, 2, 4);
 
-        // Schlanker Turmschaft mit klaren Stein-/Metallkanten
         const shaftGrad = ctx.createLinearGradient(cx - 9, cy - 9, cx + 9, cy + 3);
         shaftGrad.addColorStop(0, '#8d6e63');
         shaftGrad.addColorStop(0.55, '#4e342e');
@@ -477,14 +458,12 @@ drawLaserTower(ctx, cx, cy, now) {
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Vertikaler Energieriss in der Mitte
         const slitGlow = 0.75 + Math.sin(now * 0.014) * 0.25;
         ctx.fillStyle = `rgba(255, 61, 0, ${slitGlow})`;
         ctx.fillRect(cx - 1.6, cy - 8, 3.2, 10);
         ctx.fillStyle = '#fff3e0';
         ctx.fillRect(cx - 0.6, cy - 7, 1.2, 8);
 
-        // Seitliche Emitter-Köpfe mit Akzent
         ctx.fillStyle = '#455a64';
         ctx.fillRect(cx - 11.5, cy - 6, 2.8, 3.5);
         ctx.fillRect(cx + 8.7, cy - 6, 2.8, 3.5);
@@ -492,7 +471,6 @@ drawLaserTower(ctx, cx, cy, now) {
         ctx.fillRect(cx - 12, cy - 5.2, 1.4, 2);
         ctx.fillRect(cx + 10.6, cy - 5.2, 1.4, 2);
 
-        // Fester Fokus-Kopf oben auf der Spitze (kompakter Punkt)
         ctx.fillStyle = '#455a64';
         ctx.beginPath();
         ctx.roundRect(cx - 5, cy - 12.2, 10, 3.4, 1.5);
@@ -502,6 +480,144 @@ drawLaserTower(ctx, cx, cy, now) {
         ctx.beginPath();
         ctx.arc(cx, cy - 10.8, 1.6 + chargeBoost * 0.45, 0, Math.PI * 2);
         ctx.fill();
+    }
+
+    drawArcherTower(ctx, cx, cy, recoilOffset, now) {
+        this.drawGroundRing(ctx, cx, cy + 1, 15.5, 5.8);
+
+        // Steinsockel unter den Holzpfosten
+        ctx.fillStyle = '#546e7a';
+        ctx.fillRect(cx - 11.5, cy + 8.5, 4.5, 3.5);
+        ctx.fillRect(cx + 7, cy + 8.5, 4.5, 3.5);
+
+        // Zickzack-Holztreppe & Querstreben zwischen den Pfosten
+        ctx.strokeStyle = '#8d6e63';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, cy + 9);
+        ctx.lineTo(cx + 8, cy + 3.5);
+        ctx.lineTo(cx - 8, cy - 2);
+        ctx.stroke();
+
+        // Vier tragende Holzpfosten mit etwas wärmerem Holzton für besseren Kontrast auf Grün
+        ctx.fillStyle = '#4e342e';
+        ctx.fillRect(cx - 7.5, cy - 3, 2.5, 11.5);
+        ctx.fillRect(cx + 5, cy - 3, 2.5, 11.5);
+
+        ctx.fillStyle = '#6d4c41';
+        ctx.fillRect(cx - 10.5, cy - 3, 3, 12);
+        ctx.fillRect(cx + 7.5, cy - 3, 3, 12);
+
+        // Mittlere Querstrebe
+        ctx.fillStyle = '#795548';
+        ctx.fillRect(cx - 10.5, cy + 2.5, 21, 2);
+
+        // Umlaufender Balkon / Plattform mit Geländer
+        ctx.fillStyle = '#795548';
+        ctx.beginPath();
+        ctx.roundRect(cx - 14.5, cy - 4.5, 29, 2.8, 1);
+        ctx.fill();
+
+        // Geländerpfosten & Handlauf
+        ctx.strokeStyle = '#a1887f';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 14, cy - 7.2);
+        ctx.lineTo(cx + 14, cy - 7.2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#6d4c41';
+        for (let gx = -13.5; gx <= 13.5; gx += 4.5) {
+            ctx.fillRect(cx + gx - 0.6, cy - 7.2, 1.2, 3);
+        }
+
+        // Beleuchtete Aussichtskabine oben
+        const cabinGlow = 0.85 + Math.sin(now * 0.01) * 0.15;
+        ctx.fillStyle = `rgba(255, 224, 130, ${cabinGlow})`;
+        ctx.fillRect(cx - 9.5, cy - 12.5, 19, 8);
+
+        // Holzrahmen & Fensterstreben der Kabine
+        ctx.fillStyle = '#6d4c41';
+        ctx.fillRect(cx - 10.5, cy - 13, 2.2, 8.5);
+        ctx.fillRect(cx + 8.3, cy - 13, 2.2, 8.5);
+        ctx.fillRect(cx - 3.5, cy - 13, 1.5, 8.5);
+        ctx.fillRect(cx + 2, cy - 13, 1.5, 8.5);
+
+        // Gestuftes graues Schieferdach
+        ctx.fillStyle = '#546e7a';
+        ctx.beginPath();
+        ctx.moveTo(cx - 13.5, cy - 12.5);
+        ctx.lineTo(cx + 13.5, cy - 12.5);
+        ctx.lineTo(cx + 10.5, cy - 15.2);
+        ctx.lineTo(cx - 10.5, cy - 15.2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#78909c';
+        ctx.beginPath();
+        ctx.moveTo(cx - 9.5, cy - 15.2);
+        ctx.lineTo(cx + 9.5, cy - 15.2);
+        ctx.lineTo(cx + 6.5, cy - 17.5);
+        ctx.lineTo(cx - 6.5, cy - 17.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Kleiner Schornstein & Antenne auf dem Dach
+        ctx.fillStyle = '#455a64';
+        ctx.fillRect(cx + 3.5, cy - 19.5, 2.2, 2.5);
+        ctx.fillRect(cx - 4.5, cy - 20.5, 1, 3.5);
+
+        // Drehbarer Bogen / Balliste auf Höhe der Aussichtsplattform
+        ctx.save();
+        ctx.translate(cx, cy - 7.5);
+        ctx.rotate(this.rotationAngle);
+
+        // Holzschaft / Führung
+        ctx.fillStyle = '#4e342e';
+        ctx.fillRect(-3 + recoilOffset, -1.1, 11.5, 2.2);
+
+        // Filigrane geschwungene Bogenarme (oberer und unterer Wurfarm)
+        ctx.strokeStyle = '#efebe9';
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(4 + recoilOffset, -1);
+        ctx.quadraticCurveTo(6.5 + recoilOffset, -4.5, 2 + recoilOffset, -6.5);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(4 + recoilOffset, 1);
+        ctx.quadraticCurveTo(6.5 + recoilOffset, 4.5, 2 + recoilOffset, 6.5);
+        ctx.stroke();
+
+        // Feine Sehne zwischen den Wurfarm-Spitzen
+        const stringPull = this.recoilTimer <= 3 ? 0.5 : 2.5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(2 + recoilOffset, -6.5);
+        ctx.lineTo(stringPull + recoilOffset, 0);
+        ctx.lineTo(2 + recoilOffset, 6.5);
+        ctx.stroke();
+
+        // Feuerpfeil auf der Sehne (solange nicht gerade abgeschossen)
+        if (this.recoilTimer <= 3) {
+            ctx.fillStyle = '#a1887f';
+            ctx.fillRect(1, -0.7, 10, 1.4);
+
+            ctx.fillStyle = '#ff5722';
+            ctx.beginPath();
+            ctx.arc(11.5, 0, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffeb3b';
+            ctx.beginPath();
+            ctx.arc(11.8, 0, 1.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.restore();
     }
 
     draw(ctx) {
@@ -540,48 +656,10 @@ drawLaserTower(ctx, cx, cy, now) {
             }
         }
 
-	
-
         const recoilOffset = this.recoilTimer > 0 ? -3 : 0;
 
         if (this.type === 'fire') {
-            this.drawGroundRing(ctx, cx, cy);
-
-            const fireGrad = ctx.createLinearGradient(cx - 11, cy - 12, cx + 11, cy + 12);
-            fireGrad.addColorStop(0, '#5d4037');
-            fireGrad.addColorStop(1, '#212121');
-            ctx.fillStyle = fireGrad;
-            ctx.beginPath();
-            ctx.roundRect(cx - 11, cy - 11, 22, 22, 6);
-            ctx.fill();
-
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate(this.rotationAngle);
-
-            ctx.fillStyle = '#bf360c';
-            ctx.beginPath();
-            ctx.roundRect(-3 + recoilOffset, -4, 14, 8, 2.5);
-            ctx.fill();
-
-            ctx.fillStyle = '#ff8a65';
-            ctx.beginPath();
-            ctx.roundRect(8 + recoilOffset, -4.5, 3.5, 9, 1.5);
-            ctx.fill();
-
-            if (this.recoilTimer > 4) {
-                ctx.fillStyle = '#ffeb3b';
-                ctx.beginPath();
-                ctx.arc(13.5, 0, 5.5, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.restore();
-
-            const flameBob = Math.sin(now * 0.015) * 1.5;
-            ctx.fillStyle = '#ffab00';
-            ctx.beginPath();
-            ctx.arc(cx, cy - 12 + flameBob, 3.2, 0, Math.PI * 2);
-            ctx.fill();
+            this.drawArcherTower(ctx, cx, cy, recoilOffset, now);
         } else if (this.type === 'laser') {
             this.drawLaserTower(ctx, cx, cy, now);
         } else if (this.type === 'slow') {
@@ -592,12 +670,14 @@ drawLaserTower(ctx, cx, cy, now) {
             this.drawCannonTurret(ctx, cx, cy, recoilOffset);
         }
 
-        // Level-Punkte oben rechts
-        ctx.fillStyle = '#ffcc00';
-        for (let i = 0; i < this.level; i++) {
-            ctx.beginPath();
-            ctx.arc(px + tileSize - 6 - (i * 5.2), py + 6.5, 1.8, 0, Math.PI * 2);
-            ctx.fill();
+        // Level-Punkte oben rechts (nur ab Level 2 anzeigen, damit Button-Icons sauber bleiben)
+        if (this.level > 1) {
+            ctx.fillStyle = '#ffcc00';
+            for (let i = 0; i < this.level; i++) {
+                ctx.beginPath();
+                ctx.arc(px + tileSize - 6 - (i * 5.2), py + 6.5, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+            }
         }
     }
 
@@ -608,7 +688,7 @@ drawLaserTower(ctx, cx, cy, now) {
             const py = this.y * tileSize + headerHeight;
             const cx = px + tileSize / 2;
             const cy = py + tileSize / 2;
-            const tipY = cy - 11; // Startpunkt oben an der Turmspitze
+            const tipY = cy - 11;
 
             ctx.save();
             ctx.lineCap = 'round';
@@ -632,7 +712,6 @@ drawLaserTower(ctx, cx, cy, now) {
             ctx.lineTo(this.currentLaserTarget.x, this.currentLaserTarget.y);
             ctx.stroke();
 
-            // Kleiner Leuchtpunkt an der Spitze, wo der Strahl austritt
             ctx.fillStyle = '#ffeb3b';
             ctx.beginPath();
             ctx.arc(cx, tipY, 1.8 + intensity * 0.6, 0, Math.PI * 2);

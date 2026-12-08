@@ -63,37 +63,60 @@ export class Projectile {
             ctx.fill();
         } else if (this.type === 'fire') {
             ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
             const dx = this.target.x - this.x;
             const dy = this.target.y - this.y;
             const angle = Math.atan2(dy, dx);
             ctx.translate(this.x, this.y);
             ctx.rotate(angle);
-            ctx.fillStyle = '#8d6e63';
-            ctx.fillRect(-10, -1, 10, 2);
-            ctx.fillStyle = '#ffffff';
+
+            // Befiederung hinten (rot/weiß)
+            ctx.fillStyle = '#ff7043';
             ctx.beginPath();
-            ctx.moveTo(-10, -2);
-            ctx.lineTo(-14, -5);
-            ctx.lineTo(-10, 0);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.moveTo(-10, 2);
-            ctx.lineTo(-14, 5);
-            ctx.lineTo(-10, 0);
-            ctx.fill();
-            ctx.shadowColor = '#ff5722';
-            ctx.shadowBlur = 10;
-            ctx.fillStyle = '#ff5722';
-            ctx.beginPath();
-            ctx.moveTo(4, 0);
-            ctx.lineTo(-2, -3);
-            ctx.lineTo(-2, 3);
+            ctx.moveTo(-10, 0);
+            ctx.lineTo(-14.5, -3.2);
+            ctx.lineTo(-9.5, -1.2);
             ctx.closePath();
             ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(-10, 0);
+            ctx.lineTo(-14.5, 3.2);
+            ctx.lineTo(-9.5, 1.2);
+            ctx.closePath();
+            ctx.fill();
+
+            // Hölzerner Pfeilschaft
+            ctx.fillStyle = '#8d6e63';
+            ctx.fillRect(-10.5, -1.1, 12.5, 2.2);
+
+            // Brennende Feuer-Pfeilspitze vorne
+            ctx.shadowColor = '#ff3d00';
+            ctx.shadowBlur = 12;
+
+            ctx.fillStyle = 'rgba(255, 87, 34, 0.55)';
+            ctx.beginPath();
+            ctx.arc(4.5, 0, 5.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ff3d00';
+            ctx.beginPath();
+            ctx.moveTo(8.5, 0);
+            ctx.lineTo(1.5, -3.6);
+            ctx.lineTo(1.5, 3.6);
+            ctx.closePath();
+            ctx.fill();
+
             ctx.fillStyle = '#ffeb3b';
             ctx.beginPath();
-            ctx.arc(1, 0, 2, 0, Math.PI * 2);
+            ctx.moveTo(6.2, 0);
+            ctx.lineTo(2.2, -1.8);
+            ctx.lineTo(2.2, 1.8);
+            ctx.closePath();
             ctx.fill();
+
             ctx.restore();
         } else {
             ctx.save();
