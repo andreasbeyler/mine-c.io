@@ -428,25 +428,30 @@ export class Tower {
 drawLaserTower(ctx, cx, cy, now) {
         this.drawGroundRing(ctx, cx, cy + 1, 14.5, 5.5);
 
-        const chargeBoost = this.currentLaserTarget
+        const isFiring = !!(this.currentLaserTarget && this.currentLaserTarget.hp > 0);
+        const chargeBoost = isFiring
             ? Math.min(1, this.damage / Math.max(0.01, this.maxDamage))
             : 0.25 + Math.sin(now * 0.008) * 0.15;
 
-        // Senkrechter Strahl aus der Turmspitze nach oben
-        const upBeamGrad = ctx.createLinearGradient(cx, cy - 26, cx, cy - 10);
-        upBeamGrad.addColorStop(0, `rgba(255, 82, 82, ${0.35 + chargeBoost * 0.55})`);
-        upBeamGrad.addColorStop(1, 'rgba(255, 23, 68, 0)');
+        // Senkrechter Energiestrahl oben aus der Turmspitze
+        const upBeamGrad = ctx.createLinearGradient(cx, cy - 28, cx, cy - 11);
+        upBeamGrad.addColorStop(0, `rgba(255, 82, 82, ${0.5 + chargeBoost * 0.45})`);
+        upBeamGrad.addColorStop(1, 'rgba(255, 61, 0, 0)');
         ctx.fillStyle = upBeamGrad;
-        ctx.fillRect(cx - 2, cy - 26, 4, 16);
+        ctx.fillRect(cx - 2.2, cy - 28, 4.4, 17);
 
-        // Unterer Sockel
+        // Unterer Sockel mit heller Oberkante
         const baseGrad = ctx.createLinearGradient(cx - 12, cy + 3, cx + 12, cy + 12);
-        baseGrad.addColorStop(0, '#5d4037');
-        baseGrad.addColorStop(1, '#261c1e');
+        baseGrad.addColorStop(0, '#795548');
+        baseGrad.addColorStop(1, '#2b1e20');
         ctx.fillStyle = baseGrad;
         ctx.beginPath();
         ctx.roundRect(cx - 12, cy + 3, 24, 9, [2, 2, 4, 4]);
         ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 138, 101, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cx - 11.5, cy + 3.5, 23, 8);
 
         // Glühender Kern unten
         ctx.fillStyle = '#ff3d00';
@@ -454,10 +459,11 @@ drawLaserTower(ctx, cx, cy, now) {
         ctx.fillStyle = '#ffeb3b';
         ctx.fillRect(cx - 1, cy + 5.5, 2, 4);
 
-        // Schlanker Turmschaft
+        // Schlanker Turmschaft mit klaren Stein-/Metallkanten
         const shaftGrad = ctx.createLinearGradient(cx - 9, cy - 9, cx + 9, cy + 3);
-        shaftGrad.addColorStop(0, '#6d4c41');
-        shaftGrad.addColorStop(1, '#2b2123');
+        shaftGrad.addColorStop(0, '#8d6e63');
+        shaftGrad.addColorStop(0.55, '#4e342e');
+        shaftGrad.addColorStop(1, '#261a1c');
         ctx.fillStyle = shaftGrad;
         ctx.beginPath();
         ctx.moveTo(cx - 9.5, cy + 3);
@@ -467,37 +473,35 @@ drawLaserTower(ctx, cx, cy, now) {
         ctx.closePath();
         ctx.fill();
 
-        // Vertikaler Energieriss in der Mitte
-        const slitGlow = 0.65 + Math.sin(now * 0.014) * 0.35;
-        ctx.fillStyle = `rgba(255, 61, 0, ${slitGlow})`;
-        ctx.fillRect(cx - 1.5, cy - 8, 3, 10);
-        ctx.fillStyle = '#ffccbc';
-        ctx.fillRect(cx - 0.5, cy - 7, 1, 8);
+        ctx.strokeStyle = 'rgba(255, 171, 145, 0.3)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
 
-        // Kleine seitliche Emitter-Köpfe
-        ctx.fillStyle = '#37474f';
+        // Vertikaler Energieriss in der Mitte
+        const slitGlow = 0.75 + Math.sin(now * 0.014) * 0.25;
+        ctx.fillStyle = `rgba(255, 61, 0, ${slitGlow})`;
+        ctx.fillRect(cx - 1.6, cy - 8, 3.2, 10);
+        ctx.fillStyle = '#fff3e0';
+        ctx.fillRect(cx - 0.6, cy - 7, 1.2, 8);
+
+        // Seitliche Emitter-Köpfe mit Akzent
+        ctx.fillStyle = '#455a64';
         ctx.fillRect(cx - 11.5, cy - 6, 2.8, 3.5);
         ctx.fillRect(cx + 8.7, cy - 6, 2.8, 3.5);
-        ctx.fillStyle = '#ff1744';
+        ctx.fillStyle = '#ff5252';
         ctx.fillRect(cx - 12, cy - 5.2, 1.4, 2);
         ctx.fillRect(cx + 10.6, cy - 5.2, 1.4, 2);
 
-        // Einziger drehbarer Laser-Kopf oben auf der Spitze
-        ctx.save();
-        ctx.translate(cx, cy - 10);
-        ctx.rotate(this.rotationAngle);
-
+        // Fester Fokus-Kopf oben auf der Spitze (kompakter Punkt)
         ctx.fillStyle = '#455a64';
         ctx.beginPath();
-        ctx.roundRect(-3.5, -2.5, 10.5, 5, 2);
+        ctx.roundRect(cx - 5, cy - 12.2, 10, 3.4, 1.5);
         ctx.fill();
 
-        ctx.fillStyle = '#ff5252';
+        ctx.fillStyle = isFiring ? '#ffeb3b' : '#ff5252';
         ctx.beginPath();
-        ctx.roundRect(5.5, -1.8, 3, 3.6, 1);
+        ctx.arc(cx, cy - 10.8, 1.6 + chargeBoost * 0.45, 0, Math.PI * 2);
         ctx.fill();
-
-        ctx.restore();
     }
 
     draw(ctx) {
@@ -580,35 +584,6 @@ drawLaserTower(ctx, cx, cy, now) {
             ctx.fill();
         } else if (this.type === 'laser') {
             this.drawLaserTower(ctx, cx, cy, now);
-
-            const laserGrad = ctx.createLinearGradient(cx - 11, cy - 11, cx + 11, cy + 11);
-            laserGrad.addColorStop(0, '#006064');
-            laserGrad.addColorStop(1, '#1c2529');
-            ctx.fillStyle = laserGrad;
-            ctx.beginPath();
-            ctx.roundRect(cx - 11, cy - 11, 22, 22, 6);
-            ctx.fill();
-
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate(this.rotationAngle);
-
-            ctx.fillStyle = '#eceff1';
-            ctx.beginPath();
-            ctx.roundRect(-4, -3.5, 13, 7, 2.5);
-            ctx.fill();
-
-            ctx.fillStyle = '#00e5ff';
-            ctx.beginPath();
-            ctx.roundRect(7, -2.5, 3.5, 5, 1.5);
-            ctx.fill();
-            ctx.restore();
-
-            const coreGlow = 0.6 + Math.sin(now * 0.012) * 0.4;
-            ctx.fillStyle = `rgba(0, 229, 255, ${coreGlow})`;
-            ctx.beginPath();
-            ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
-            ctx.fill();
         } else if (this.type === 'slow') {
             const diamondBob = Math.sin(now * 0.005) * 1.5;
             const diamondSpin = this.hasSlowTarget ? this.slowCrystalAngle * 1.6 : now * 0.003;
@@ -633,15 +608,19 @@ drawLaserTower(ctx, cx, cy, now) {
             const py = this.y * tileSize + headerHeight;
             const cx = px + tileSize / 2;
             const cy = py + tileSize / 2;
+            const tipY = cy - 11; // Startpunkt oben an der Turmspitze
 
             ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
             const intensity = Math.min(1, this.damage / this.maxDamage);
             ctx.strokeStyle = `rgba(255, 61, 0, ${0.5 + intensity * 0.4})`;
             ctx.lineWidth = 2 + intensity * 1.5;
             ctx.shadowColor = '#ff8a80';
             ctx.shadowBlur = 8;
             ctx.beginPath();
-            ctx.moveTo(cx, cy);
+            ctx.moveTo(cx, tipY);
             ctx.lineTo(this.currentLaserTarget.x, this.currentLaserTarget.y);
             ctx.stroke();
 
@@ -649,9 +628,15 @@ drawLaserTower(ctx, cx, cy, now) {
             ctx.lineWidth = 1;
             ctx.shadowBlur = 3;
             ctx.beginPath();
-            ctx.moveTo(cx, cy);
+            ctx.moveTo(cx, tipY);
             ctx.lineTo(this.currentLaserTarget.x, this.currentLaserTarget.y);
             ctx.stroke();
+
+            // Kleiner Leuchtpunkt an der Spitze, wo der Strahl austritt
+            ctx.fillStyle = '#ffeb3b';
+            ctx.beginPath();
+            ctx.arc(cx, tipY, 1.8 + intensity * 0.6, 0, Math.PI * 2);
+            ctx.fill();
             ctx.restore();
         }
     }
