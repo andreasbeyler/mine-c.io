@@ -20,22 +20,22 @@
         <!-- AUTH / LOGIN SECTION -->
         <div id="authSection">
             <div class="auth-title">ACCOUNT LOGIN / REGISTER</div>
-            <input type="text" id="authUsername" class="auth-input" placeholder="Benutzername (nur bei Reg.)" autocomplete="username">
-            <input type="email" id="authEmail" class="auth-input" placeholder="E-Mail" autocomplete="email">
-            <input type="password" id="authPassword" class="auth-input" placeholder="Passwort" autocomplete="current-password">
+            <input type="text" id="authUsername" class="auth-input" placeholder="Username (register only)" autocomplete="username">
+            <input type="email" id="authEmail" class="auth-input" placeholder="Email" autocomplete="email">
+            <input type="password" id="authPassword" class="auth-input" placeholder="Password" autocomplete="current-password">
             <div class="auth-btns">
                 <button id="loginBtn" class="btn auth-btn">LOGIN</button>
-                <button id="registerBtn" class="btn auth-btn" style="background-color: #222; border-color: #555;">REGISTRIEREN</button>
+                <button id="registerBtn" class="btn auth-btn" style="background-color: #222; border-color: #555;">REGISTER</button>
             </div>
             <button id="forgotPasswordBtn" class="btn" style="width: 100%; padding: 6px; font-size: 11px; background-color: transparent; border: 1px dashed #444; color: #888; margin-top: 2px;">Forgot Password?</button>
             <div id="authMsg" style="color: #ff5555; font-size: 11px; text-align: center; margin-top: 2px;"></div>
         </div>
 
-        <!-- PASSWORD RESET SECTION (Aktiv bei Recovery-Link) -->
+        <!-- PASSWORD RESET SECTION (Active on recovery link) -->
         <div id="resetPasswordSection" style="display: none; background-color: #111; border: 1px solid #ffcc00; padding: 15px; width: 100%; max-width: 320px; box-sizing: border-box; margin-bottom: 25px; flex-direction: column; gap: 10px;">
-            <div class="auth-title" style="color: #ffcc00;">NEUES PASSWORT EINGEBEN</div>
-            <input type="password" id="newPasswordInput" class="auth-input" placeholder="Neues Passwort">
-            <button id="saveNewPasswordBtn" class="btn" style="padding: 8px; font-size: 12px; background-color: #2E6930; border-color: #4CAF50;">PASSWORT SPEICHERN</button>
+            <div class="auth-title" style="color: #ffcc00;">ENTER NEW PASSWORD</div>
+            <input type="password" id="newPasswordInput" class="auth-input" placeholder="New password">
+            <button id="saveNewPasswordBtn" class="btn" style="padding: 8px; font-size: 12px; background-color: #2E6930; border-color: #4CAF50;">SAVE PASSWORD</button>
             <div id="resetMsg" style="color: #ff5555; font-size: 11px; text-align: center; margin-top: 2px;"></div>
         </div>
 
@@ -126,7 +126,7 @@
                 <canvas class="threat-icon-canvas" id="iconGolem" width="32" height="32"></canvas>
                 <div class="threat-info">
                     <div class="threat-name">Iron Golem</div>
-                    <div class="threat-desc">Massive and heavily armored, but slow. Glows red and speeds up nearby enemies by 30% when below 50% HP!</div>
+                    <div class="threat-desc">Massive and heavily armored, yet slow. Glows red below 50% HP and speeds up nearby enemies by 30%!</div>
                     <div class="threat-stats">100 HP • $17 Reward</div>
                 </div>
             </div>
@@ -135,8 +135,8 @@
                 <canvas class="threat-icon-canvas" id="iconShielded" width="32" height="32"></canvas>
                 <div class="threat-info">
                     <div class="threat-name">Shield Tank</div>
-                    <div class="threat-desc">An armored robot protected by an energy shield. It almost completely resists laser attacks! Use basic projectiles or fire to stop it.</div>
-                    <div class="threat-stats">120 HP • 80% Laser Resistance • $20 Reward</div>
+                    <div class="threat-desc">Heavily armored vanguard protected by an arcane ward. Resists 92% of Laser damage! Use Cannons, Archers, or Mages to stop it.</div>
+                    <div class="threat-stats">120 HP • 92% Laser Resistance • $20 Reward</div>
                 </div>
             </div>
 

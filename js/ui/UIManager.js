@@ -198,11 +198,11 @@ export class UIManager {
         const password = el.authPassword.value.trim();
         if (!email || !password) {
             el.authMsg.style.color = '#ff5555';
-            el.authMsg.innerText = 'Bitte E-Mail & Passwort eingeben.';
+            el.authMsg.innerText = 'Please enter email and password.';
             return;
         }
         el.authMsg.style.color = '#aaaaaa';
-        el.authMsg.innerText = 'Logge ein...';
+        el.authMsg.innerText = 'Logging in...';
         const { error } = await this.supabaseService.signIn(email, password);
         if (error) {
             el.authMsg.style.color = '#ff5555';
@@ -220,22 +220,22 @@ export class UIManager {
         const password = el.authPassword.value.trim();
         if (!username || !email || !password) {
             el.authMsg.style.color = '#ff5555';
-            el.authMsg.innerText = 'Bitte Benutzername, E-Mail & Passwort eingeben.';
+            el.authMsg.innerText = 'Please enter username, email, and password.';
             return;
         }
         el.authMsg.style.color = '#aaaaaa';
-        el.authMsg.innerText = 'Registriere...';
+        el.authMsg.innerText = 'Registering...';
         const { data, error } = await this.supabaseService.signUp(username, email, password);
         if (error) {
             el.authMsg.style.color = '#ff5555';
             el.authMsg.innerText = error.message;
         } else if (data && !data.session) {
             el.authMsg.style.color = '#00ff00';
-            el.authMsg.innerText = 'Registrierung fast fertig! Bitte E-Mail-Postfach prüfen und Link bestätigen.';
+            el.authMsg.innerText = 'Almost done! Please check your inbox and click the confirmation link.';
             el.authPassword.value = '';
         } else {
             el.authMsg.style.color = '#00ff00';
-            el.authMsg.innerText = 'Registrierung erfolgreich! Du bist eingeloggt.';
+            el.authMsg.innerText = 'Registration successful! You are now logged in.';
             el.authPassword.value = '';
         }
     }
@@ -245,18 +245,18 @@ export class UIManager {
         const email = el.authEmail.value.trim();
         if (!email) {
             el.authMsg.style.color = '#ff5555';
-            el.authMsg.innerText = 'Bitte zuerst oben deine E-Mail-Adresse eingeben.';
+            el.authMsg.innerText = 'Please enter your email address above first.';
             return;
         }
         el.authMsg.style.color = '#aaaaaa';
-        el.authMsg.innerText = 'Sende Reset-Link...';
+        el.authMsg.innerText = 'Sending reset link...';
         const { error } = await this.supabaseService.resetPasswordForEmail(email);
         if (error) {
             el.authMsg.style.color = '#ff5555';
             el.authMsg.innerText = error.message;
         } else {
             el.authMsg.style.color = '#00ff00';
-            el.authMsg.innerText = 'Reset-Link gesendet! Bitte E-Mail-Postfach prüfen.';
+            el.authMsg.innerText = 'Reset link sent! Please check your email inbox.';
         }
     }
 
@@ -265,18 +265,18 @@ export class UIManager {
         const newPw = el.newPasswordInput.value.trim();
         if (newPw.length < 6) {
             el.resetMsg.style.color = '#ff5555';
-            el.resetMsg.innerText = 'Passwort muss mindestens 6 Zeichen haben.';
+            el.resetMsg.innerText = 'Password must be at least 6 characters long.';
             return;
         }
         el.resetMsg.style.color = '#aaaaaa';
-        el.resetMsg.innerText = 'Speichere...';
+        el.resetMsg.innerText = 'Saving...';
         const { error } = await this.supabaseService.updatePassword(newPw);
         if (error) {
             el.resetMsg.style.color = '#ff5555';
             el.resetMsg.innerText = error.message;
         } else {
             el.resetMsg.style.color = '#00ff00';
-            el.resetMsg.innerText = 'Passwort erfolgreich geändert!';
+            el.resetMsg.innerText = 'Password updated successfully!';
             el.newPasswordInput.value = '';
             this.isRecoveringPassword = false;
             window.history.replaceState({}, document.title, window.location.pathname);
@@ -296,12 +296,12 @@ export class UIManager {
 
     async refreshLeaderboard() {
         const list = this.elements.leaderboardList;
-        list.innerHTML = '<div style="color:#666; font-size:13px;">Lade Leaderboard...</div>';
+        list.innerHTML = '<div style="color:#666; font-size:13px;">Loading leaderboard...</div>';
         const data = await this.supabaseService.fetchLeaderboard();
         list.innerHTML = '';
 
         if (!data || data.length === 0) {
-            list.innerHTML = '<div style="color:#666; font-size:13px;">Noch keine Einträge vorhanden.</div>';
+            list.innerHTML = '<div style="color:#666; font-size:13px;">No entries yet.</div>';
             return;
         }
 
@@ -331,7 +331,7 @@ export class UIManager {
             await this.refreshLeaderboard();
             this.hideScoreSection();
         } catch (err) {
-            alert('Fehler beim Speichern: ' + err.message);
+            alert('Error saving score: ' + err.message);
         } finally {
             el.saveScoreBtn.disabled = false;
             el.saveScoreBtn.innerText = 'SAVE SCORE';
