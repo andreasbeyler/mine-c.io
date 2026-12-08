@@ -441,10 +441,10 @@ export class UIManager {
 
         el.upgradePanel.style.display = 'flex';
         const names = {
-            basic: 'Basic Tower',
-            slow: 'Slow Tower',
+            basic: 'Cannon Tower',
+            slow: 'Mage Tower',
             laser: 'Laser Tower',
-            fire: 'Fire Tower'
+            fire: 'Archer Tower'
         };
 
         el.upgradeTitle.innerText = `${names[tower.type]} (Lvl ${tower.level})`;

@@ -32,7 +32,7 @@ export class Enemy {
             this.maxHp = 120 + (wave * 20);
             this.size = 30;
             this.reward = 18;
-            this.laserResistance = 0.8;
+            this.laserResistance = 0.92; // vorher 0.8 -> jetzt 92% Laser-Resistenz
         } else if (type === 'minicreeper') {
             this.name = 'Mini Creeper';
             this.baseSpeed = 2.4 + (wave * 0.08);
@@ -43,7 +43,7 @@ export class Enemy {
         } else if (type === 'golem') {
             this.name = 'Iron Golem';
             this.baseSpeed = 0.6 + (wave * 0.015);
-            this.maxHp = 90 + (wave * 35);
+            this.maxHp = 150 + (wave * 50); // vorher 90 + (wave * 35) -> deutlich zäher
             this.size = 32;
             this.reward = 15;
             this.laserResistance = 0.2;

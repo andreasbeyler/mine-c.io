@@ -54,6 +54,8 @@ export class Projectile {
     }
 
     draw(ctx) {
+        if (!this.target) return;
+
         if (this.type === 'slow') {
             ctx.fillStyle = '#90caf9';
             ctx.beginPath();
